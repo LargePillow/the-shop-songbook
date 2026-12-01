@@ -91,7 +91,7 @@ select option{background:var(--control-bg);color:var(--text)}
  :is(.skeleton,.favorites-loading-line,.report-skeleton,.settings-loading,.card.random-result,#randomSong.rolling .dice-face),.account-info.is-loading dd::after,.loading-line::after,.stat.loading b::after,.skeleton-card::after{animation:none!important}
 }
 @media(forced-colors:active){select:not([multiple]):not([size]),select[size="1"]{appearance:auto!important;-webkit-appearance:auto!important;background-image:none!important}:is(.toolbar button,.views button,.arr-filter,.profile-btn,.request-modes button,.request-launch,.request-close,.upvote,.report-tabs button,.report-refresh,.history-actions button,.older-button,.more,.top,.favorites-back,.report-actions button,.submit):is(.active,.selected,[aria-pressed="true"]){outline:2px solid Highlight!important;outline-offset:-3px!important}}
-</style><meta name="songbook-file-revision" content="notes-v1.5.8"><style id="songbook-single-dropdown-border">
+</style><meta name="songbook-file-revision" content="notes-v1.5.10"><style id="songbook-single-dropdown-border">
 /* Dropdowns use one border rather than border + outline + glow. */
 select:not([multiple]):focus,
 select:not([multiple]):focus-visible,
@@ -140,8 +140,8 @@ select:not([multiple]):active{
         <p>See what’s changed in the Songbook. Browse each version to see new features, improvements, and fixes.</p>
       </section>
 
-      <section class="notes-list" aria-label="Songbook version history"><details class="release" data-legacy-key="REL-fce53494-a569-58d5-8d92-18881220ce2b" open><summary><span class="release-title"><span class="release-version">v16.5</span><span class="release-name">Profiles, Favorites &amp; Issues and Ideas</span><span class="release-date">November 18, 2026</span></span><span class="release-arrow" aria-hidden="true">›</span></summary><div class="release-body"><p><span class="release-tag">Current release</span></p><p>A consolidated release covering profile accounts, community participation, browsing improvements, and safer administration.</p><h2>Profiles and account settings</h2><ul><li>Create a Songbook profile and sign in using an email verification code.</li><li>Customize your display name and profile picture, with a default emoji when no picture is available.</li><li>Profile Settings preload in the background after sign-in, with loading states for account information and profile lists.</li><li>Change your email through a verification flow, then sign in again using the new address.</li><li>New sign-ins remain valid for 90 days unless the session is revoked. Existing sessions keep their original expiration.</li><li>Sign out on the current device or revoke sessions across all devices.</li><li>New profile records are written by column header, so reordered spreadsheet columns do not misplace account values.</li></ul><h2>Favorites and Following</h2><ul><li>Save and remove Favorites from song cards, with immediate heart-state feedback and recovery if a save fails.</li><li>View public Favorites collections, profile-linked collection links, song counts, and collection update dates.</li><li>Song cards show public Favorite counts when available.</li><li>Follow and unfollow profiles from Profile Settings, search available profiles, and view Following and follower counts.</li><li>Profile changes refresh the related public profile caches.</li></ul><h2>Issues & Ideas</h2><ul><li>Issues &amp; Ideas now lives at feedback.html. Sidebar links go directly to the new page; no report.html redirect is required.</li><li>Submit reports or ideas as a guest, or link submissions to a signed-in Songbook profile.</li><li>Community tickets display the submitter&#x27;s avatar and name, with default-emoji and Guest fallbacks.</li><li>Boost active reports and ideas, see Boost counts, and sort or filter community lists.</li><li>Lists initially show one ticket and can expand to show all matching tickets.</li><li>My Reports includes owner-only details while community responses expose explicitly public fields.</li><li>Idea submissions include optional problem, how-it-should-work, and expected-benefit fields.</li><li>New ticket references use RPT-XXXXXXXX for reports and IDEA-XXXXXXXX for ideas. Legacy idea references remain supported.</li><li>Privacy footers distinguish guest and profile-linked submissions. Email addresses are not published.</li><li>Guest idea email is optional, with the helper: Only needed if you&#x27;d like us to contact you about your idea.</li><li>Public reports remain available if owner-only details fail to load. Expired-session recovery clears viewer-specific flags from retained public rows.</li><li>Ticket author information uses a short-lived public-data cache.</li></ul><h2>Song Requests and Recently Added</h2><ul><li>Native song requests use one lifecycle record in RequestSubmissions, with request status, votes, and profile metadata.</li><li>Signed-in users can view their request and voting activity, with requester identity and preferred arrangements where available.</li><li>Pending and confirmed request tracking avoids automatically resending uncertain submissions.</li><li>Request lists use cached public data, precomputed search/sort fields, and loading indicators.</li><li>Recently Added retains searchable, expandable maintenance-run history, older-history controls, and cached loading.</li></ul><h2>Songbook browsing and playback</h2><ul><li>Favorites collections integrate with catalog browsing and profile navigation.</li><li>Random selection uses the filters chosen before the roll and supports preventing consecutive duplicate picks.</li><li>Reset clears randomizer state and synchronizes arrangement buttons. Card-level filter changes no longer restore stale pre-random selections.</li><li>Clearing the random-pick chip restores the filters used before randomizing.</li><li>Spotify previews use a mini-player with Spotify-player fallback when preview audio is unavailable.</li><li>Catalog caching and prepared search/sort keys reduce repeated frontend work.</li></ul><h2>Mobile, accessibility, and consistency</h2><ul><li>Consistent sidebar navigation, page alignment, button states, focus treatments, and loading indicators across pages.</li><li>Responsive layout refinements reduce right-edge overflow and improve narrow-screen controls.</li><li>Request, report, and idea dialogs avoid automatically opening the mobile keyboard, manage focus, and restore focus on close.</li><li>Expandable panels and list controls expose their expanded state, with reduced-motion treatments for animations.</li><li>Ticket avatar/name spacing and long-name wrapping are standardized.</li></ul><h2>Administration and safe storage maintenance</h2><ul><li>Idea tickets use FeatureIdeas and individual Boost records use IdeaSupport, joined by Idea ID. Ticket and Boost storage remain separate.</li><li>updateIdeaOptionalHeaders adds missing optional idea headers after creating and verifying a backup, without rewriting existing ticket rows.</li><li>Consolidation previews check required columns, duplicate keys, conflicting values, invalid IDs, orphaned Boosts, and source formulas.</li><li>Approved previews expire after 30 minutes and are fingerprinted against source headers, values, and formulas.</li><li>Staging requires confirmation, creates verified backups and temporary consolidated tabs, and leaves active storage untouched.</li><li>Formatting, validation, conditional formatting, and protections require separate review before any staged cutover. Direct in-place consolidation remains disabled.</li><li>Boost staging orders Idea ID, Profile ID, and Created first while preserving extra-column values.</li><li>Backend self-test, build identifier, and dashboard release labels are aligned with v16.5.</li></ul></div></details>
-        <details class="release" data-legacy-key="REL-ade26832-c875-56b4-8e60-8ae9a8268793" open>
+      <section class="notes-list" aria-label="Songbook version history"><details class="release" data-legacy-key="REL-fce53494-a569-58d5-8d92-18881220ce2b" data-release-date="2026-11-18" open><summary><span class="release-title"><span class="release-version">v16.5</span><span class="release-name">Profiles, Favorites &amp; Issues and Ideas</span><span class="release-date">November 18, 2026</span></span><span class="release-arrow" aria-hidden="true">›</span></summary><div class="release-body"><p><span class="release-tag">Current release</span></p><p>A consolidated release covering profile accounts, community participation, browsing improvements, and safer administration.</p><h2>Profiles and account settings</h2><ul><li>Create a Songbook profile and sign in using an email verification code.</li><li>Customize your display name and profile picture, with a default emoji when no picture is available.</li><li>Profile Settings preload in the background after sign-in, with loading states for account information and profile lists.</li><li>Change your email through a verification flow, then sign in again using the new address.</li><li>New sign-ins remain valid for 90 days unless the session is revoked. Existing sessions keep their original expiration.</li><li>Sign out on the current device or revoke sessions across all devices.</li><li>New profile records are written by column header, so reordered spreadsheet columns do not misplace account values.</li></ul><h2>Favorites and Following</h2><ul><li>Save and remove Favorites from song cards, with immediate heart-state feedback and recovery if a save fails.</li><li>View public Favorites collections, profile-linked collection links, song counts, and collection update dates.</li><li>Song cards show public Favorite counts when available.</li><li>Follow and unfollow profiles from Profile Settings, search available profiles, and view Following and follower counts.</li><li>Profile changes refresh the related public profile caches.</li></ul><h2>Issues & Ideas</h2><ul><li>Issues &amp; Ideas now lives at feedback.html. Sidebar links go directly to the new page; no report.html redirect is required.</li><li>Submit reports or ideas as a guest, or link submissions to a signed-in Songbook profile.</li><li>Community tickets display the submitter&#x27;s avatar and name, with default-emoji and Guest fallbacks.</li><li>Boost active reports and ideas, see Boost counts, and sort or filter community lists.</li><li>Lists initially show one ticket and can expand to show all matching tickets.</li><li>My Reports includes owner-only details while community responses expose explicitly public fields.</li><li>Idea submissions include optional problem, how-it-should-work, and expected-benefit fields.</li><li>New ticket references use RPT-XXXXXXXX for reports and IDEA-XXXXXXXX for ideas. Legacy idea references remain supported.</li><li>Privacy footers distinguish guest and profile-linked submissions. Email addresses are not published.</li><li>Guest idea email is optional, with the helper: Only needed if you&#x27;d like us to contact you about your idea.</li><li>Public reports remain available if owner-only details fail to load. Expired-session recovery clears viewer-specific flags from retained public rows.</li><li>Ticket author information uses a short-lived public-data cache.</li></ul><h2>Song Requests and Recently Added</h2><ul><li>Native song requests use one lifecycle record in RequestSubmissions, with request status, votes, and profile metadata.</li><li>Signed-in users can view their request and voting activity, with requester identity and preferred arrangements where available.</li><li>Pending and confirmed request tracking avoids automatically resending uncertain submissions.</li><li>Request lists use cached public data, precomputed search/sort fields, and loading indicators.</li><li>Recently Added retains searchable, expandable maintenance-run history, older-history controls, and cached loading.</li></ul><h2>Songbook browsing and playback</h2><ul><li>Favorites collections integrate with catalog browsing and profile navigation.</li><li>Random selection uses the filters chosen before the roll and supports preventing consecutive duplicate picks.</li><li>Reset clears randomizer state and synchronizes arrangement buttons. Card-level filter changes no longer restore stale pre-random selections.</li><li>Clearing the random-pick chip restores the filters used before randomizing.</li><li>Spotify previews use a mini-player with Spotify-player fallback when preview audio is unavailable.</li><li>Catalog caching and prepared search/sort keys reduce repeated frontend work.</li></ul><h2>Mobile, accessibility, and consistency</h2><ul><li>Consistent sidebar navigation, page alignment, button states, focus treatments, and loading indicators across pages.</li><li>Responsive layout refinements reduce right-edge overflow and improve narrow-screen controls.</li><li>Request, report, and idea dialogs avoid automatically opening the mobile keyboard, manage focus, and restore focus on close.</li><li>Expandable panels and list controls expose their expanded state, with reduced-motion treatments for animations.</li><li>Ticket avatar/name spacing and long-name wrapping are standardized.</li></ul><h2>Administration and safe storage maintenance</h2><ul><li>Idea tickets use FeatureIdeas and individual Boost records use IdeaSupport, joined by Idea ID. Ticket and Boost storage remain separate.</li><li>updateIdeaOptionalHeaders adds missing optional idea headers after creating and verifying a backup, without rewriting existing ticket rows.</li><li>Consolidation previews check required columns, duplicate keys, conflicting values, invalid IDs, orphaned Boosts, and source formulas.</li><li>Approved previews expire after 30 minutes and are fingerprinted against source headers, values, and formulas.</li><li>Staging requires confirmation, creates verified backups and temporary consolidated tabs, and leaves active storage untouched.</li><li>Formatting, validation, conditional formatting, and protections require separate review before any staged cutover. Direct in-place consolidation remains disabled.</li><li>Boost staging orders Idea ID, Profile ID, and Created first while preserving extra-column values.</li><li>Backend self-test, build identifier, and dashboard release labels are aligned with v16.5.</li></ul></div></details>
+        <details class="release" data-legacy-key="REL-ade26832-c875-56b4-8e60-8ae9a8268793" data-release-date="2026-11-09">
           <summary>
             <span class="release-title"><span class="release-version">v16.4.4</span><span class="release-name">Recently Added Navigation &amp; URL Cleanup</span><span class="release-date">November 9, 2026</span></span>
             <span class="release-arrow" aria-hidden="true">›</span>
@@ -163,7 +163,7 @@ select:not([multiple]):active{
             </ul>
           </div>
         </details>
-        <details class="release" data-legacy-key="REL-5641c805-d71a-58be-a813-959cdc4dc7b9">
+        <details class="release" data-legacy-key="REL-5641c805-d71a-58be-a813-959cdc4dc7b9" data-release-date="2026-11-09">
           <summary>
             <span class="release-title"><span class="release-version">v16.4.3</span><span class="release-name">Report Management &amp; Patch Notes</span><span class="release-date">November 9, 2026</span></span>
             <span class="release-arrow" aria-hidden="true">›</span>
@@ -296,11 +296,54 @@ select:not([multiple]):active{
       const api='https://script.google.com/macros/s/AKfycbx5EPKuoSLjsOj94G1Dufnq1PzZwuNo0cMUQ8ZMMns9fbKO67HFDgHr0zu7lkAAWOPI/exec';
       const list=document.querySelector('.notes-list');
       const archive=new Map([...list.children].map(card=>[card.dataset.legacyKey,card]));
+      const storagePrefix='shopSongbook.notes.hidden.archive.v1:'+api+':';
+      const hidden=new Set();
+      let defaultOpen=[...archive.values()].find(card=>card.open);
+      let interacted=false;
+      list.addEventListener('click',event=>{
+        if(event.target.closest('summary')?.parentElement.parentElement===list)interacted=true;
+      });
       const version=card=>card.querySelector('.release-version').textContent;
       const versionKey=value=>value.trim().toLowerCase();
       const archiveVersions=new Set([...archive.values()].map(card=>versionKey(version(card))));
       const dateFormat=new Intl.DateTimeFormat('en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'});
       const idPattern=/^REL-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+      const badges=new Set(['','Current release','Previous stable release']);
+      const releaseTime=note=>Date.parse(note.releasedAt??note.publishedAt);
+      const utcDate=date=>Date.parse(date+'T00:00:00.000Z');
+      const displayDate=(note,actual)=>note.releaseDateOverride?utcDate(note.releaseDateOverride):actual;
+      const timed=(actual,display=actual)=>({actual,day:Math.floor(display/86400000)});
+      const archiveTimes=new Map([...archive.values()].map(card=>[card,timed(card.dataset.releaseDate?utcDate(card.dataset.releaseDate):-Infinity)]));
+      function newerFirst(a,b){
+        if(a.day!==b.day)return b.day-a.day;
+        return a.actual===b.actual?0:b.actual-a.actual;
+      }
+      function validDate(date){
+        if(typeof date!=='string'||date.length!==10||!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(date))return false;
+        const time=utcDate(date);
+        return Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===date;
+      }
+      const firstArchive=()=>[...archive.values()].find(card=>card.parentElement===list);
+      const keepOpen=()=>interacted||[...list.children].some(card=>card.open!==(card===defaultOpen));
+      function setDefault(card){
+        if(card===defaultOpen)return;
+        if(defaultOpen)defaultOpen.open=false;
+        if(card)card.open=true;
+        defaultOpen=card;
+      }
+      function hideArchive(ids,persist){
+        const preserve=keepOpen();
+        for(const id of ids){
+          hidden.add(id);archive.get(id).remove();
+          if(persist)try{localStorage.setItem(storagePrefix+id,'1');}catch(_){}
+        }
+        if(!preserve&&defaultOpen?.parentElement!==list)setDefault(firstArchive());
+      }
+      // Only record exact, publicly verified IDs, and never clear them on an older or unavailable feed.
+      const remembered=[...archive.keys()].filter(id=>{
+        try{return localStorage.getItem(storagePrefix+id)==='1';}catch(_){return false;}
+      });
+      hideArchive(remembered,false);
       function element(tag,text,css){
         const node=document.createElement(tag);
         if(text!==undefined)node.textContent=text;
@@ -311,6 +354,14 @@ select:not([multiple]):active{
         const node=element('p');
         text.split('\n').forEach((line,index)=>{if(index)node.append(element('br'));node.append(line);});
         return node;
+      }
+      function updateBadge(body,label){
+        const badge=body.querySelector('.release-tag');
+        if(!label)badge?.parentElement.remove();
+        else if(badge){if(badge.textContent!==label)badge.textContent=label;}
+        else{
+          const line=element('p');line.append(element('span',label,'release-tag'));body.prepend(line);
+        }
       }
       function validBlocks(blocks,notes){
         if(!Array.isArray(blocks)||!blocks.length)return false;
@@ -334,8 +385,17 @@ select:not([multiple]):active{
            !Number.isSafeInteger(meta.revision)||meta.revision<1||
            meta.date!==card.querySelector('.release-date').textContent||
            meta.badge!==(card.querySelector('.release-tag')?.textContent||'')||
-           !validBlocks(meta.blocks,note.notes)||meta.original||meta.revision===1)return;
-        const body=card.querySelector('.release-body'),badge=body.querySelector('.release-tag')?.parentElement;
+           !validBlocks(meta.blocks,note.notes))return;
+        const body=card.querySelector('.release-body');
+        if(note.badgeOverride!==undefined)updateBadge(body,note.badgeOverride);
+        if(note.releaseDateOverride){
+          const order=archiveTimes.get(card);
+          const display=displayDate(note,order.actual);
+          card.querySelector('.release-date').textContent=dateFormat.format(display);
+          archiveTimes.set(card,timed(order.actual,display));
+        }
+        if(meta.original||meta.revision===1)return;
+        const badge=body.querySelector('.release-tag')?.parentElement;
         const title=card.querySelector('.release-name');
         if(title.textContent!==note.title)title.textContent=note.title;
         const inline=[...body.children].filter(node=>node!==badge).map(node=>[
@@ -354,15 +414,19 @@ select:not([multiple]):active{
         const card=element('details',undefined,'release'), summary=element('summary');
         const title=element('span',undefined,'release-title'),arrow=element('span','›','release-arrow');
         title.append(element('span',note.version,'release-version'),element('span',note.title,'release-name'),
-          element('span',dateFormat.format(new Date(note.publishedAt)),'release-date'));
+          element('span',dateFormat.format(displayDate(note,releaseTime(note))),'release-date'));
         arrow.setAttribute('aria-hidden','true');summary.append(title,arrow);
         const body=element('div',undefined,'release-body');body.append(paragraph(note.notes));
+        updateBadge(body,note.badgeOverride);
         card.append(summary,body);return card;
       }
       function validNote(note){
         return note&&typeof note.id==='string'&&idPattern.test(note.id)&&
           [['version',40],['title',120],['notes',6000]].every(([key,max])=>typeof note[key]==='string'&&!!note[key].trim()&&note[key].length<=max)&&
-          typeof note.publishedAt==='string'&&Number.isFinite(Date.parse(note.publishedAt));
+          typeof note.publishedAt==='string'&&Number.isFinite(Date.parse(note.publishedAt))&&
+          (note.releasedAt===undefined||(typeof note.releasedAt==='string'&&Number.isFinite(releaseTime(note))))&&
+          (note.badgeOverride===undefined||badges.has(note.badgeOverride))&&
+          (note.releaseDateOverride===undefined||note.releaseDateOverride===''||validDate(note.releaseDateOverride));
       }
       async function load(){
         const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
@@ -373,8 +437,13 @@ select:not([multiple]):active{
             const response=await fetch(url,{cache:'no-store',credentials:'omit',signal:controller.signal});
             if(!response.ok)return;
             const data=await response.json();
-            if(data?.success!==true||data.page!==page||typeof data.hasOlder!=='boolean'||!Array.isArray(data.notes)||
-               !data.notes.every(validNote)||(data.hasOlder&&!data.notes.length))return;
+            if(data?.success!==true||data.page!==page||typeof data.hasOlder!=='boolean'||!Array.isArray(data.notes))return;
+            if(Object.prototype.hasOwnProperty.call(data,'hiddenArchiveIds')){
+              const ids=data.hiddenArchiveIds;
+              if(!Array.isArray(ids)||ids.length>archive.size||new Set(ids).size!==ids.length||!ids.every(id=>archive.has(id)))return;
+              hideArchive(ids,true);
+            }
+            if(!data.notes.every(validNote)||(data.hasOlder&&!data.notes.length))return;
             for(const note of data.notes){
               if(notes.has(note.id))ambiguous.add(note.id);
               else notes.set(note.id,note);
@@ -382,13 +451,26 @@ select:not([multiple]):active{
             if(!data.hasOlder)break;
             if(page===999999)return;
           }
-          const fresh=document.createDocumentFragment();
+          const fresh=document.createDocumentFragment(),dynamic=[];
+          const preserve=keepOpen();
           for(const [id,note] of notes){
-            if(ambiguous.has(id))continue;
+            if(ambiguous.has(id)||hidden.has(id))continue;
             const card=archive.get(id);
             if(card)updateArchive(card,note);
-            else if(!Object.prototype.hasOwnProperty.call(note,'legacy')&&!archiveVersions.has(versionKey(note.version)))fresh.append(newCard(note));
+            else if(!Object.prototype.hasOwnProperty.call(note,'legacy')&&!archiveVersions.has(versionKey(note.version)))dynamic.push(note);
           }
+          // Custom dates choose the day; ties keep original chronology, then archive order or release ID.
+          const ordered=dynamic.map(note=>({note,time:timed(releaseTime(note),displayDate(note,releaseTime(note)))}));
+          ordered.sort((a,b)=>newerFirst(a.time,b.time)||(a.note.id<b.note.id?-1:1));
+          let newest,latest;
+          for(const [card,time] of archiveTimes){
+            if(card.parentElement===list&&(!latest||newerFirst(time,latest)<0)){newest=card;latest=time;}
+          }
+          for(const {note,time} of ordered){
+            const card=newCard(note);fresh.append(card);
+            if(!latest||newerFirst(time,latest)<0){newest=card;latest=time;}
+          }
+          if(!preserve)setDefault(newest);
           if(fresh.childNodes.length)list.prepend(fresh);
         }catch(_){
           // The inline archive works without the feed.
