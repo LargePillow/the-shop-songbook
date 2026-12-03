@@ -164,6 +164,12 @@ select:not([multiple]):active{
 .notes-skeleton-version::after,.notes-skeleton-title::after,.notes-skeleton-date::after,.notes-skeleton-chevron::after,.notes-skeleton-section::after,.notes-skeleton-subheading::after,.notes-skeleton-bullet::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(174,220,248,.13),transparent);animation:notesGhostShimmer 1.7s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.notes-skeleton-card span::after{animation:none}}
 @media(max-width:600px){.notes-skeleton-header{min-height:75px;padding:17px 18px}.notes-skeleton-content{padding:16px 18px 20px}.notes-skeleton-section{width:82%}}
+
+/* Keep public release badges visible in the card header when collapsed. */
+.release summary .release-title{min-width:0;flex:1}
+.release summary .release-tag{flex:none;white-space:nowrap;margin-left:auto;align-self:center}
+.release summary .release-arrow{flex:none;margin-left:2px}
+@media(max-width:600px){.release summary{gap:10px;flex-wrap:wrap}.release summary .release-title{flex-basis:calc(100% - 30px)}.release summary .release-tag{order:3;margin:0}.release summary .release-arrow{order:2;margin-left:auto}}
 </style></head>
 <body>
   <div class="mobile">
@@ -566,6 +572,16 @@ select:not([multiple]):active{
             if(card&&card.parentElement===list)card.dataset.product=productFor(note);
           }
           [...list.children].forEach(card=>{if(card.dataset.product==='admin')adminList.append(card);});
+          // Place badges in the always-visible card header, not the expanded body.
+          [...list.children,...adminList.children].forEach(card=>{
+            const badge=card.querySelector('.release-tag');
+            if(!badge)return;
+            const summary=card.querySelector('summary'),arrow=summary?.querySelector('.release-arrow');
+            if(!summary||!arrow)return;
+            const oldWrapper=badge.parentElement;
+            summary.insertBefore(badge,arrow);
+            if(oldWrapper!==summary&&oldWrapper?.localName==='p'&&!oldWrapper.textContent.trim())oldWrapper.remove();
+          });
           // The public Current release badge, not chronology, controls default expansion.
           [...list.children,...adminList.children].forEach(card=>{
             const badge=card.querySelector('.release-tag')?.textContent?.trim().toLowerCase()||'';
