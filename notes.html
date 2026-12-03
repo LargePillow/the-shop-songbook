@@ -475,21 +475,11 @@ select:not([multiple]):active{
           card.querySelector('.release-date').textContent=dateFormat.format(display);
           archiveTimes.set(card,timed(order.actual,display));
         }
-        if(meta.original||meta.revision===1)return;
+        // Always render validated historical notes with the same parser as Admin notes.
         const badge=body.querySelector('.release-tag')?.parentElement;
         const title=card.querySelector('.release-name');
         if(title.textContent!==note.title)title.textContent=note.title;
-        const inline=[...body.children].filter(node=>node!==badge).map(node=>[
-          node.localName,node.localName==='ul'?[...node.children].map(li=>li.textContent):node.textContent
-        ]);
-        if(JSON.stringify(inline)===JSON.stringify(meta.blocks))return;
-        const content=meta.blocks.map(([tag,value])=>{
-          if(tag==='p')return paragraph(value);
-          const node=element(tag,tag==='ul'?undefined:value);
-          if(tag==='ul')node.append(...value.map(item=>element('li',item)));
-          return node;
-        });
-        body.replaceChildren(...(badge?[badge]:[]),...content);
+        body.replaceChildren(...(badge?[badge]:[]),...renderReleaseText(note.notes));
       }
       function newCard(note){
         const card=element('details',undefined,'release'), summary=element('summary');
