@@ -9,7 +9,7 @@ const css=`
 @media(max-width:820px){.sb-inbox{top:64px;left:12px;right:12px;width:auto;max-height:calc(100dvh - 85px)}}`;
 const style=document.createElement('style');style.textContent=css;document.head.append(style);
 function session(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');return s&&!s.needsReauth&&typeof s.sessionToken==='string'&&s.sessionToken?s:null}catch{return null}}
-let identity='',sequence=0,opened=false,loading=false,activeController=null,lastItems=[],cacheReady=false,unreadCount=0;const pendingChanges=new Map();
+let identity='',sequence=0,opened=false,loading=false,activeController=null,lastItems=[],cacheReady=false,unreadCount=0,sessionEpoch=0;const pendingChanges=new Map();
 function token(){return session()?.sessionToken||''}
 async function request(action,params={},signal){const t=token();if(!t)throw Error('Sign in to view notifications.');const controller=new AbortController();if(signal){if(signal.aborted)controller.abort();else signal.addEventListener('abort',()=>controller.abort(),{once:true})}const timer=setTimeout(()=>controller.abort(),18000);try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,sessionToken:t,...params}),signal:controller.signal,cache:'no-store'});if(!r.ok)throw Error('Notification service unavailable.');const result=await r.json();if(!result||result.success!==true)throw Error(result?.message||'Request could not be completed.');return result}finally{clearTimeout(timer)}}
 // Bind the existing HTML bell without modifying sidebar links.
@@ -17,12 +17,12 @@ const bell=document.querySelector('.sidebar .sb-profile-row > .sb-bell');
 if(!bell)return;
 const panel=document.createElement('section');panel.className='sb-inbox';panel.id='sbInbox';panel.hidden=true;panel.setAttribute('aria-label','Notifications');panel.innerHTML='<div class="sb-inbox-head"><strong>🔔 Notifications</strong><button class="sb-inbox-close" type="button" aria-label="Close notifications">✕</button></div><div class="sb-inbox-content" role="status" aria-live="polite"></div><div class="sb-inbox-footer"><button class="sb-inbox-refresh" type="button">Refresh</button></div>';document.body.append(panel);
 const content=panel.querySelector('.sb-inbox-content');function message(text){content.replaceChildren();const p=document.createElement('p');p.className='sb-inbox-note'+(text==='Loading notifications…'?' sb-loading':'');p.textContent=text;content.append(p)}
-function reset(){sequence++;if(activeController){activeController.abort();activeController=null}loading=false;pendingChanges.clear();lastItems=[];cacheReady=false;unreadCount=0;identity=token();bell.querySelector('.sb-bell-count')?.remove();message(identity?'Loading notifications…':'Sign in through Profiles to view your notifications.')}
+function reset(){sequence++;sessionEpoch++;if(activeController){activeController.abort();activeController=null}loading=false;pendingChanges.clear();lastItems=[];cacheReady=false;unreadCount=0;identity=token();bell.querySelector('.sb-bell-count')?.remove();message(identity?'Loading notifications…':'Sign in through Profiles to view your notifications.')}
 function close(){opened=false;panel.hidden=true;bell.setAttribute('aria-expanded','false')}
 function allowedLink(value){try{if(!value||String(value).startsWith('//'))return null;const url=new URL(String(value),location.href);return url.origin===location.origin&&/^\/(?!\/)/.test(url.pathname)?url.href:null}catch{return null}}
 function render(items){content.replaceChildren();if(!items.length){message('No notifications yet.');return}items.forEach(item=>{const card=document.createElement('article');card.className='sb-inbox-item'+(!item.read?' unread':'');const title=document.createElement('strong');title.textContent=String(item.title||'Notification');const msg=document.createElement('p');msg.textContent=String(item.message||'');card.append(title,msg);const actions=document.createElement('div');actions.className='sb-inbox-actions';const href=allowedLink(item.link);if(href){const a=document.createElement('a');a.href=href;a.textContent='View update';actions.append(a)}if(!item.read){const read=document.createElement('button');read.type='button';read.textContent='Mark read';read.addEventListener('click',()=>change(item,false,read));actions.append(read)}const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='Dismiss';dismiss.addEventListener('click',()=>change(item,true,dismiss));actions.append(dismiss);card.append(actions);content.append(card)})}
 function updateBadge(unread){bell.querySelector('.sb-bell-count')?.remove();if(unread>0){const badge=document.createElement('span');badge.className='sb-bell-count';badge.textContent=unread>99?'99+':String(unread);bell.append(badge)}}
-// Optimistic changes: update immediately; revert if the server rejects the action.
+// Pending operations are overlays on server data, not destructive edits.
 let confirmationTimer=0;
 function actionNotice(text,error=false){
  const prior=content.querySelector('.sb-action-notice');if(prior)prior.remove();
@@ -30,25 +30,24 @@ function actionNotice(text,error=false){
  el.style.cssText='margin:0;padding:9px 12px;border-radius:8px;border:1px solid '+(error?'#aa5363':'#277f79')+';background:'+(error?'#371e2b':'#0b3536')+';color:#e9faff';
  content.prepend(el);clearTimeout(confirmationTimer);confirmationTimer=setTimeout(()=>el.remove(),4500);
 }
-function visibleItems(){return lastItems.filter(x=>!pendingChanges.has(String(x.id))||!pendingChanges.get(String(x.id)).dismiss).map(x=>pendingChanges.has(String(x.id))&&!pendingChanges.get(String(x.id)).dismiss?{...x,read:true}:x)}
+function visibleItems(){return lastItems.filter(x=>!pendingChanges.get(String(x.id))?.dismiss).map(x=>pendingChanges.has(String(x.id))?{...x,read:true}:x)}
 function showOptimistic(){const items=visibleItems();unreadCount=items.filter(x=>!x.read).length;updateBadge(unreadCount);if(opened)render(items)}
 async function change(item,dismiss,button){
  const id=String(item.id||'');if(!id||pendingChanges.has(id)||button.disabled)return;
- const t=token(),n=sequence;if(!t)return;
+ const t=token(),epoch=sessionEpoch;if(!t)return;
  pendingChanges.set(id,{dismiss});showOptimistic();
  if(opened)actionNotice(dismiss?'Dismissing notification…':'Marking notification read…');
  try{
   await request('markNotificationRead',{notificationId:id,dismiss});
-  if(t!==token()||n!==sequence)return;
+  if(t!==token()||epoch!==sessionEpoch)return;
   lastItems=dismiss?lastItems.filter(x=>String(x.id)!==id):lastItems.map(x=>String(x.id)===id?{...x,read:true}:x);
   pendingChanges.delete(id);showOptimistic();if(opened)actionNotice(dismiss?'Notification dismissed.':'Notification marked read.');
-  // Reconcile in the background, retaining the immediate visual state.
   void load(true);
  }catch(e){
-  if(t===token()&&n===sequence){pendingChanges.delete(id);showOptimistic();if(opened)actionNotice('Could not update notification. Please try again.',true)}
- }finally{if(t!==token()||n!==sequence)pendingChanges.delete(id)}
+  if(t===token()&&epoch===sessionEpoch){pendingChanges.delete(id);showOptimistic();if(opened)actionNotice('Could not update notification. Please try again.',true)}
+ }finally{if(t!==token()||epoch!==sessionEpoch)pendingChanges.delete(id)}
 }
 async function load(force=false){const t=token();if(!t){reset();return}if(loading&&!force)return;const n=++sequence;if(activeController)activeController.abort();const controller=new AbortController();activeController=controller;identity=t;loading=true;if(opened&&!cacheReady)message('Loading notifications…');try{const r=await request('getNotificationCenter',{},controller.signal);if(n!==sequence||t!==token())return;lastItems=Array.isArray(r.items)?r.items:[];cacheReady=true;showOptimistic()}catch(e){if(n===sequence&&t===token()&&opened&&!cacheReady)message(e.message)}finally{if(n===sequence){loading=false;if(activeController===controller)activeController=null}}}
-bell.addEventListener('click',()=>{if(opened){close();return}opened=true;panel.hidden=false;bell.setAttribute('aria-expanded','true');if(!token())message('Sign in through Profiles to view your notifications.');else if(cacheReady){showOptimistic();void load(true)}else{message('Loading notifications…');if(!loading)void load()}});panel.querySelector('.sb-inbox-close').addEventListener('click',close);panel.querySelector('.sb-inbox-refresh').addEventListener('click',load);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened)close()});document.addEventListener('click',e=>{if(opened&&!panel.contains(e.target)&&!bell.contains(e.target))close()});
+bell.addEventListener('click',()=>{if(opened){close();return}opened=true;panel.hidden=false;bell.setAttribute('aria-expanded','true');if(!token())message('Sign in through Profiles to view your notifications.');else if(cacheReady){showOptimistic();void load(true)}else{message('Loading notifications…');if(!loading)void load()}});panel.querySelector('.sb-inbox-close').addEventListener('click',close);panel.querySelector('.sb-inbox-refresh').addEventListener('click',()=>load(true));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened)close()});document.addEventListener('click',e=>{if(opened&&!panel.contains(e.target)&&!bell.contains(e.target))close()});
 reset();load();window.addEventListener('songbook:session-changed',()=>{close();reset();load()});window.addEventListener('storage',e=>{if(e.key===KEY){close();reset();load()}});window.addEventListener('focus',()=>{if(identity!==token()){close();reset();load()}else load()});setInterval(()=>{if(identity!==token()){close();reset();load()}},2000);setInterval(()=>{if(token()&&!loading)load()},60000);
 })();
