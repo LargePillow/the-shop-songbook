@@ -280,6 +280,8 @@ function applyCatalog_(d,refresh=false){
   mode=['songs','artists','tunings'].includes(UI.defaultView)?UI.defaultView:'songs';updateSortOptions(mode);if([...sf.options].some(o=>o.value===UI.defaultSort))sf.value=UI.defaultSort;consumeRecentSongSelection_();const existingSession=songbookProfileSession_();if(existingSession&&existingSession.profileId)favoriteIds=readFavoriteCache_(existingSession.profileId);try{render();setTimeout(loadMyFavorites_,0);setTimeout(loadSongFavoriteCounts_,0);const requestedProfile=requestedFavoriteProfile_();if(requestedProfile)setTimeout(function(){openFavoriteCollection_(requestedProfile,true)},0);}catch(renderErr){console.error('Songbook render error',renderErr);q.value='';tf.value='';tuningFilter='';instrumentTuningFilter=null;artistFilter='';instrumentFilters.clear();toolbarGuitarMode=false;mode='songs';updateSortOptions('songs');render();}}async function load(){
   const cached=readCatalogCache_();let cacheRendered=false;
   if(cached){try{applyCatalog_(cached);cacheRendered=true}catch(err){console.error('Cached Songbook render error',err)}}
+  // Reuse a valid five-minute catalog cache instead of downloading the full feed again.
+  if(cacheRendered)return;
   try{const response=await fetch(API,{cache:'no-store'});if(!response.ok)throw Error('Catalog request failed');const d=await response.json();if(!validCatalog_(d))throw Error('Catalog response invalid');
     // Timestamp equality does not prove an older browser cache has the same display fields.
     if(!cacheRendered||JSON.stringify(d)!==JSON.stringify(cached))applyCatalog_(d,cacheRendered);
