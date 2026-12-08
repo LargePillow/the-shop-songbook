@@ -212,6 +212,7 @@ function beginLoading(surface,label,content){
 }
 function expireSession(){
   localStorage.removeItem(SESSION_KEY);
+  usageAnalyticsLoadedAt=0;usageAnalyticsLoadedToken=null;usageAnalyticsLoadedDays=null;
   $('app').classList.add('hidden');$('gate').classList.remove('hidden');
   bootstrapController?.abort();
   cancelGlobalSearch();discardCatalogEditor();if(activeTab==='releases')leaveReleaseNotes();for(const surface of Object.keys(v160ReviewKinds))clearV160Review(surface);visibleNotifications=[];$('notificationList').replaceChildren();$('notificationCount').textContent='';
@@ -496,7 +497,7 @@ function adminTab(name){
   [$('heading').textContent,$('subheading').textContent]=headings[name];syncLoading();return true;
 }
 function loadPane(name,force=false){
-  if(name==='analytics')return Promise.all([loadUsageAnalytics(),ensureAnalytics(force,name)]);
+  if(name==='analytics')return Promise.all([loadUsageAnalytics(force),ensureAnalytics(force,name)]);
   if(['insights','activity'].includes(name))return ensureAnalytics(force,name);
   if(name==='notifications')return loadNotifications();
   if(name==='diagnostics')return loadDiagnostics();
@@ -1214,13 +1215,23 @@ $('roleForm').onsubmit=e=>{
 $('roleForm').oninput=()=>clearV160Review('roles');
 
 const usageFeatures={search:'Search',filters:'Filters',randomizer:'Random song',spotify_click:'Spotify button clicks'};
-function loadUsageAnalytics(){
+// Reuse the existing rendered usage panels for short return visits.
+// Never persist authenticated Admin data; explicit Refresh always refetches.
+let usageAnalyticsLoadedAt=0,usageAnalyticsLoadedDays=null,usageAnalyticsLoadedToken=null;
+const USAGE_ANALYTICS_REUSE_MS=60000;
+function loadUsageAnalytics(force=false){
   const days=$('analyticsPeriod').value==='7'?7:30;
+  const token=session()?.sessionToken||'';
+  if(!force&&token&&usageAnalyticsLoadedToken===token&&usageAnalyticsLoadedDays===days&&
+     Date.now()-usageAnalyticsLoadedAt<USAGE_ANALYTICS_REUSE_MS&&$('usagePanels').childElementCount){
+    feedback('usageFeedback');return Promise.resolve();
+  }
   return read('usageAnalytics',String(days),{surface:'analytics',status:'usageFeedback',content:'usagePanels',label:'Loading Songbook usage…',retry:loadUsageAnalytics,request:signal=>api('adminUsageAnalytics',{days},signal),fail:()=>$('usagePanels').replaceChildren(),render:r=>{
     const traffic=r.traffic,rank=(result,label)=>result.available?(result.items.length?bars(result.items.map(label)):'<p class="note">No matching active records.</p>'):'<p class="note">This ranking could not be verified from its source sheets.</p>';
     const daily=traffic.days.length?bars(traffic.days.map(x=>({label:x.day+(x.limited?' (capped)':''),count:x.browsers}))):'<p class="note">No opted-in activity recorded for this period. Unobserved dates are not shown.</p>';
     const features=traffic.features.length?bars(traffic.features.map(x=>({label:usageFeatures[x.key]||x.key,count:x.count}))):'<p class="note">No feature telemetry recorded yet.</p>';
     $('usagePanels').innerHTML=`<div class="card detail"><h2>Visitors by day</h2><p class="note">Approximate unique daily browsers · ${esc(traffic.scope)} · up to ${safeAdminCount(traffic.windowDays)} days. No data before collection. Capped days can undercount.</p>${daily}</div><div class="card detail"><h2>Most-used index features</h2><p class="note">Approximate opted-in browser-days using each feature; not total actions. Spotify clicks are not plays.</p>${features}</div><div class="card detail"><h2>Most-followed public profiles</h2><p class="note">Current active follower links, counted once per follower.</p>${rank(r.followers,x=>({label:x.name,count:x.count}))}</div><div class="card detail"><h2>Top favorited songs</h2><p class="note">Current active favorites matched to published songs, counted once per profile.</p>${rank(r.favorites,x=>({label:[x.artist,x.title,x.tuning].filter(Boolean).join(' — '),count:x.count}))}</div>`;
+    usageAnalyticsLoadedDays=days;usageAnalyticsLoadedToken=token;usageAnalyticsLoadedAt=Date.now();
   }});
 }
 
