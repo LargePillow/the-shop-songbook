@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="songbook-version" content="Songbook-v16.5">
+<head><meta name="songbook-version" content="Songbook-v16.5.1">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#061426">
@@ -338,5 +338,5 @@ window.addEventListener('storage',function(e){if(e.key===null||e.key==='shopSong
 })();
 </script><script id="songbook-dialog-consistency">
 (function(){var custom=document.getElementById('songRequestModal'),dialogs=Array.from(document.querySelectorAll('dialog')),active=null,opener=null,pendingOpener=null,pendingOverflow=null,previousOverflow='';function current(){if(custom&&!custom.hidden)return document.getElementById('songRequestDialog');return dialogs.find(function(d){return d.open})||null}function sync(){var next=current();if(next===active)return;if(active){document.body.style.overflow=previousOverflow;if(opener&&opener.isConnected)opener.focus();active=null}if(next){opener=pendingOpener||document.activeElement;previousOverflow=pendingOverflow!==null?pendingOverflow:document.body.style.overflow;pendingOpener=null;pendingOverflow=null;active=next;document.body.style.overflow='hidden';if(!next.hasAttribute('tabindex'))next.tabIndex=-1;if(!next.contains(document.activeElement)){var first=songbookMobileInputGuard()?next.querySelector('button'):next.querySelector('input:not([type="hidden"]):not([tabindex="-1"]),select,textarea,button');(first||next).focus()}}}document.addEventListener('click',function(e){if(e.target.closest('#openSongRequest,#openReportForm,#openSuggestionForm')){if(!active){pendingOpener=e.target.closest('button');pendingOverflow=document.body.style.overflow;}sync()}},true);var observer=new MutationObserver(sync);dialogs.forEach(function(d){observer.observe(d,{attributes:true,attributeFilter:['open']});d.addEventListener('close',sync)});if(custom)observer.observe(custom,{attributes:true,attributeFilter:['hidden']});document.addEventListener('keydown',function(e){if(!active)return;if(e.key==='Tab'){var nodes=Array.from(active.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')).filter(function(n){return !n.disabled&&n.tabIndex>=0&&n.getClientRects().length});if(!nodes.length){e.preventDefault();active.focus();return}var first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&(document.activeElement===first||!active.contains(document.activeElement))){e.preventDefault();last.focus()}else if(!e.shiftKey&&(document.activeElement===last||!active.contains(document.activeElement))){e.preventDefault();first.focus()}}});sync()})();
-</script><script src="sidebar-notifications.js?v=4" defer></script></body>
+</script><script src="sidebar-notifications.js?v=16.5.1" defer></script></body>
 </html>
