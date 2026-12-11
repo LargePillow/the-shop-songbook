@@ -2,7 +2,7 @@
 'use strict';
 const API='https://script.google.com/macros/s/AKfycbx5EPKuoSLjsOj94G1Dufnq1PzZwuNo0cMUQ8ZMMns9fbKO67HFDgHr0zu7lkAAWOPI/exec',KEY='shopSongbookProfileSessionV2';
 const $=id=>document.getElementById(id);
-let epoch=0,role='',page=1,pages=1,query='',filter='',catalogRequest=0,releaseRequest=0,view='catalog',catalogTimer=null,catalogRows=[],catalogRowsToken='';
+let epoch=0,role='',page=1,pages=1,query='',filter='',sort='',catalogRequest=0,releaseRequest=0,view='catalog',catalogTimer=null,catalogRows=[],catalogRowsToken='';
 function session(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');return s&&!s.needsReauth&&s.sessionToken?s:null;}catch{return null;}}
 function error(e){return e?.name==='AbortError'?'Request timed out.':String(e?.message||'Request failed.');}
 async function api(action,params={}){
@@ -13,24 +13,53 @@ function gate(text){$('app').classList.add('hidden');$('gate').hidden=false;$('g
 function show(){ $('gate').hidden=true;$('app').classList.remove('hidden');}
 function text(id,value){$(id).textContent=String(value??'');}
 function cell(row,value){const td=document.createElement('td');td.textContent=String(value??'');row.append(td);}
+const qualityLabels={'duplicate-id':'Duplicate stable song ID','invalid-id':'Missing or invalid stable song ID','possible-duplicate':'Possible duplicate','missing-overall-tuning':'Missing or unknown overall tuning','missing-lead-tuning':'Missing or unknown Lead tuning','missing-rhythm-tuning':'Missing or unknown Rhythm tuning','missing-bass-tuning':'Missing or unknown Bass tuning','no-spotify':'No effective Spotify match'};
+function renderCatalogStats(r,source){
+ const c=r.coverage,ss=r.sourceSummary;
+ const stats=source?(ss?.available?[['Source rows',ss.total],['Artists',ss.artists],['Missing artist/title',ss.missingTotal],['Repeated source artist/title',ss.duplicateTotal],['With source Spotify ID',ss.spotify?.verified],['Missing source Spotify ID',ss.spotify?.unmatched],['Source Spotify ID coverage',(ss.spotify?.coverage??'—')+'%']]:[]):r.available&&c?[['Published songs',c.songs],['Artists',c.artists],['With Spotify ID',c.withId],['Missing Spotify ID',c.missing],['Spotify coverage',c.percent+'%']]:[];
+ const area=$('contentCatalogSummary');area.replaceChildren();for(const [label,value] of stats){const el=document.createElement('div');el.className='stat';const small=document.createElement('small'),big=document.createElement('b');small.textContent=label;big.textContent=String(value??'—');el.append(small,big);area.append(el);}
+}
 async function catalog(force=false){
- if(!role)return;const id=++catalogRequest,seq=epoch;const source=filter==='source'||filter==='source-unmatched';
+ if(!role)return;const id=++catalogRequest,seq=epoch;const source=['source','source-unmatched','missing'].includes(filter),quality=!source&&sort==='quality';
+ $('contentSort').classList.toggle('hidden',source);$('contentQualityHelp').classList.toggle('hidden',!quality);
  catalogRows=[];catalogRowsToken='';discardCatalogEditor();if($('catalogDialog').open)$('catalogDialog').close();text('contentCatalogStatus','Loading catalog…');$('contentCatalogRows').replaceChildren();
- try{const r=await api('adminCatalogSearch',{catalogView:source?'source':'published',page,pageSize:100,query,filter:filter==='source'?'':filter==='source-unmatched'?'unmatched':filter});if(seq!==epoch||id!==catalogRequest)return;
-  if(!Array.isArray(r.rows)||!Number.isInteger(r.page)||!Number.isInteger(r.totalPages))throw Error('Incomplete catalog response.');
-  page=r.page;pages=Math.max(1,r.totalPages);catalogRows=r.rows;catalogRowsToken=session()?.sessionToken||'';const body=$('contentCatalogRows');body.replaceChildren();
-  for(const [index,item] of r.rows.entries()){const tr=document.createElement('tr');cell(tr,source?item.row:item.id);cell(tr,catalogLabel(item,'artist'));cell(tr,catalogLabel(item,'title'));cell(tr,catalogLabel(item,'tuning'));cell(tr,item.arrangement);const action=document.createElement('td');if(!source&&item.reviewable===true){const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Review song';button.addEventListener('click',()=>{if(catalogRowsToken===session()?.sessionToken&&catalogRows[index]===item)openCatalogEditor(item);});action.append(button);}else action.textContent=source?'Source only':'Review unavailable';tr.append(action);body.append(tr);}
-  text('contentCatalogStatus',r.rows.length+' records on this page. Select Review song to preview changes. Saving remains in legacy Admin.');text('contentPage','Page '+page+' of '+pages);$('contentPrevious').disabled=page<=1;$('contentNext').disabled=page>=pages;
+ try{const r=await api('adminCatalogSearch',{catalogView:source?'source':'published',page,pageSize:100,query,filter:filter==='source'?'':filter==='source-unmatched'?'unmatched':filter,...(quality?{sort:'quality'}:{})});if(seq!==epoch||id!==catalogRequest)return;
+  if(!Array.isArray(r.rows)||!Number.isInteger(r.page)||!Number.isInteger(r.totalPages)||(!source&&!r.coverage)||(quality&&r.catalogSort!=='quality'))throw Error('Incomplete catalog response.');
+  page=r.page;pages=Math.max(1,r.totalPages);renderCatalogStats(r,source);catalogRows=r.rows;catalogRowsToken=session()?.sessionToken||'';const body=$('contentCatalogRows');body.replaceChildren();
+  for(const [index,item] of r.rows.entries()){
+   const tr=document.createElement('tr');cell(tr,source?item.row:item.id);cell(tr,catalogLabel(item,'artist'));cell(tr,catalogLabel(item,'title'));cell(tr,catalogLabel(item,'tuning'));cell(tr,item.arrangement);
+   cell(tr,item.spotify?(source?'ID present':item.spotifySource==='override'?'Manual override':'Inherited match'):'Missing');
+   const action=document.createElement('td');
+   if(quality&&Array.isArray(item.qualityIssues)){const badges=document.createElement('div');badges.className='catalog-issues';for(const issue of item.qualityIssues){const b=document.createElement('span');b.className='badge';b.textContent=qualityLabels[issue]||issue;badges.append(b);}action.append(badges);}
+   if(!source&&item.reviewable===true){const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Review song';button.addEventListener('click',()=>{if(catalogRowsToken===session()?.sessionToken&&catalogRows[index]===item)openCatalogEditor(item);});action.append(button);}else if(!action.childElementCount)action.textContent=source?'—':'Review unavailable';tr.append(action);body.append(tr);
+  }
+  text('contentCatalogStatus',source?'These are original Setlist values without manual overrides.':'Display labels and other overrides apply only to the selected song ID.');text('contentPage','Page '+page+' of '+pages);$('contentPrevious').disabled=page<=1;$('contentNext').disabled=page>=pages;
  }catch(e){if(seq===epoch&&id===catalogRequest)text('contentCatalogStatus','Catalog unavailable: '+error(e));}
 }
-async function releases(){
- if(!role)return;const id=++releaseRequest,seq=epoch;text('contentReleasesStatus','Loading releases…');$('contentReleaseList').replaceChildren();
- try{const r=await api('adminReleaseList');if(seq!==epoch||id!==releaseRequest)return;if(!Array.isArray(r.entries))throw Error('Incomplete release list.');
-  const list=$('contentReleaseList');list.replaceChildren();
-  for(const item of r.entries){const box=document.createElement('div');box.className='card detail';const title=document.createElement('strong'),meta=document.createElement('p');title.textContent=String(item.title||item.version||item.id||'Release');meta.className='note';meta.textContent=[item.product,item.version,item.state||item.status].filter(Boolean).join(' · ');box.append(title,meta);list.append(box);}
-  text('contentReleasesStatus',r.entries.length+' release records. Use the legacy Admin Console to edit or publish.');
- }catch(e){if(seq===epoch&&id===releaseRequest)text('contentReleasesStatus','Releases unavailable: '+error(e));}
+let releaseEntries=[],releaseEntry=null,releaseSequence=0;
+function releaseBadge(entry){return entry?.badgeOverride??entry?.legacy?.badge??'';}
+function releaseRenderText(entry,container){
+ const area=$(container);area.replaceChildren();if(!entry)return;
+ const title=document.createElement('h3');title.textContent=entry.title||'';const meta=document.createElement('p');meta.className='note';meta.textContent=[entry.version,entry.product,releaseBadge(entry)].filter(Boolean).join(' · ');area.append(title,meta);
+ const body=document.createElement('div');body.className='release-text';body.textContent=entry.notes||'';area.append(body);
 }
+function showReleaseReadOnly(entry){releaseEntry=entry;$('releaseForm').classList.toggle('hidden',!entry);$('releaseLive').classList.add('hidden');$('releaseReview').classList.add('hidden');
+ if(!entry)return;
+ for(const [field,id] of Object.entries({version:'releaseVersion',title:'releaseTitle',notes:'releaseNotes'}))$(id).value=entry[field]||'';
+ $('releaseProduct').value=entry.product==='admin'?'admin':'songbook';$('releaseBadge').value=releaseBadge(entry);$('releaseDate').value=entry.releaseDateOverride||'';
+ $('releaseState').textContent='Draft revision '+(entry.revision||0)+' · Published revision '+(entry.publishedRevision||0)+' · Read-only migration';
+ $('releaseFields').disabled=true;
+ if(entry.published||entry.archiveFallback){$('releaseLive').classList.remove('hidden');releaseRenderText(entry.published||entry.archiveFallback,'releaseLiveContent');}
+}
+async function selectReleaseReadOnly(id){const seq=++releaseSequence;showReleaseReadOnly(null);if(!id)return;
+ text('releaseEditorStatus','Loading saved release…');try{const r=await api('adminReleaseGet',{id});if(seq!==releaseSequence)return;if(r.entry?.id!==id)throw Error('Release record mismatch.');showReleaseReadOnly(r.entry);text('releaseEditorStatus','');}
+ catch(e){if(seq===releaseSequence)text('releaseEditorStatus','Release unavailable: '+error(e));}}
+async function releases(){if(!role)return;const id=++releaseRequest,seq=epoch;releaseSequence++;text('releaseListStatus','Loading releases…');showReleaseReadOnly(null);
+ try{const r=await api('adminReleaseList');if(seq!==epoch||id!==releaseRequest)return;if(!Array.isArray(r.entries))throw Error('Incomplete release list.');releaseEntries=r.entries;
+ const select=$('releaseSelect');select.replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent='Choose a saved release';select.append(empty);
+ for(const entry of r.entries){const opt=document.createElement('option');opt.value=entry.id;opt.textContent=(entry.product==='admin'?'Admin':'Songbook')+' · '+entry.version+' — '+entry.title;select.append(opt);}select.disabled=false;filterReleases();text('releaseListStatus',r.entries.length+' saved releases. Editing and publishing are disabled until guarded write testing.');}
+ catch(e){if(seq===epoch&&id===releaseRequest)text('releaseListStatus','Releases unavailable: '+error(e));}}
+function filterReleases(){const value=$('releaseProductFilter').value;for(const option of $('releaseSelect').options){if(!option.value)continue;const entry=releaseEntries.find(e=>e.id===option.value);option.hidden=!!entry&&value!=='all'&&entry.product!==value;}}
 function switchView(next){view=next==='releases'?'releases':'catalog';$('contentCatalog').hidden=view!=='catalog';$('contentReleases').hidden=view!=='releases';document.querySelectorAll('[data-content-view]').forEach(b=>{const selected=b.dataset.contentView===view;b.classList.toggle('active',selected);b.setAttribute('aria-selected',String(selected));});if(role)(view==='catalog'?catalog():releases());}
 
 let catalogEdit=null,catalogEditSequence=0;
@@ -213,9 +242,9 @@ async function bootstrap(){const seq=++epoch;role='';discardCatalogEditor();if($
  try{const result=await api('adminSidebarAccess');if(seq!==epoch)return;if(!['Owner','Administrator'].includes(result.admin?.role)){gate('Administrator access required.');return;}role=result.admin.role;text('adminRole',role);show();switchView(location.hash==='#releases'?'releases':'catalog');}
  catch(e){if(seq===epoch)gate('Could not load Content Management: '+error(e));}}
 $('retry').addEventListener('click',bootstrap);$('refresh').addEventListener('click',bootstrap);
-$('contentCatalogRefresh').addEventListener('click',()=>catalog(true));$('contentReleasesRefresh').addEventListener('click',releases);
+$('contentCatalogRefresh').addEventListener('click',()=>catalog(true));$('releaseProductFilter').addEventListener('change',filterReleases);$('releaseSelect').addEventListener('change',()=>selectReleaseReadOnly($('releaseSelect').value));$('releasePreview').addEventListener('click',()=>{});
 $('contentSearch').addEventListener('input',()=>{clearTimeout(catalogTimer);catalogTimer=setTimeout(()=>{query=$('contentSearch').value;page=1;catalog();},300);});
-$('contentFilter').addEventListener('change',()=>{filter=$('contentFilter').value;page=1;catalog();});
+$('contentFilter').addEventListener('change',()=>{filter=$('contentFilter').value;page=1;catalog();});$('contentSort').addEventListener('change',()=>{sort=$('contentSort').value;page=1;catalog();});
 $('contentPrevious').addEventListener('click',()=>{if(page>1){page--;catalog();}});$('contentNext').addEventListener('click',()=>{if(page<pages){page++;catalog();}});
 document.querySelectorAll('[data-content-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.contentView)));
 window.addEventListener('hashchange',()=>switchView(location.hash==='#releases'?'releases':'catalog'));
