@@ -14,12 +14,28 @@ function gate(text){$('app').classList.add('hidden');$('gate').hidden=false;$('g
 function show(){ $('gate').hidden=true;$('app').classList.remove('hidden');}
 function text(id,value){$(id).textContent=String(value??'');}
 function cell(row,value){const td=document.createElement('td');td.textContent=String(value??'');row.append(td);}
+function renderCatalogCoverage(r){
+ const target=$('contentCatalogSummary');if(!target)return;target.replaceChildren();
+ const c=r.coverage,source=r.sourceSummary;
+ const stats=r.source?(source?.available?[
+ ['Source rows',source.total],['Artists',source.artists],['Missing artist/title',source.missingTotal],
+ ['Repeated source artist/title',source.duplicateTotal],['With source Spotify ID',source.spotify?.verified],
+ ['Missing source Spotify ID',source.spotify?.unmatched],['Source Spotify ID coverage',source.spotify?.coverage==null?null:source.spotify.coverage+'%']
+ ]:[]):r.available&&c?[
+ ['Published songs',c.songs],['Artists',c.artists],['With Spotify ID',c.withId],
+ ['Missing Spotify ID',c.missing],['Spotify coverage',c.percent==null?null:c.percent+'%']
+ ]:[];
+ for(const [label,value] of stats){if(value==null)continue;const card=document.createElement('div');card.className='coverage-stat';
+ const title=document.createElement('div');title.className='coverage-label';title.textContent=label;
+ const amount=document.createElement('div');amount.className='coverage-value';amount.textContent=String(value);card.append(title,amount);target.append(card);}
+}
+
 async function catalog(force=false){
  if(!role)return;const id=++catalogRequest,seq=epoch;const source=filter==='source'||filter==='source-unmatched';
- catalogRows=[];catalogRowsToken='';if(!catalogEdit?.saving){discardCatalogEditor();if($('catalogDialog').open)$('catalogDialog').close();}text('contentCatalogStatus','Loading catalog…');$('contentCatalogRows').replaceChildren();
+ catalogRows=[];catalogRowsToken='';$('contentCatalogSummary').replaceChildren();if(!catalogEdit?.saving){discardCatalogEditor();if($('catalogDialog').open)$('catalogDialog').close();}text('contentCatalogStatus','Loading catalog…');$('contentCatalogRows').replaceChildren();
  try{const r=await api('adminCatalogSearch',{catalogView:source?'source':'published',page,pageSize:100,query,filter:filter==='source'?'':filter==='source-unmatched'?'unmatched':filter});if(seq!==epoch||id!==catalogRequest)return;
   if(!Array.isArray(r.rows)||!Number.isInteger(r.page)||!Number.isInteger(r.totalPages))throw Error('Incomplete catalog response.');
-  page=r.page;pages=Math.max(1,r.totalPages);catalogRows=r.rows;catalogRowsToken=session()?.sessionToken||'';const body=$('contentCatalogRows');body.replaceChildren();
+  renderCatalogCoverage(r);page=r.page;pages=Math.max(1,r.totalPages);catalogRows=r.rows;catalogRowsToken=session()?.sessionToken||'';const body=$('contentCatalogRows');body.replaceChildren();
   for(const [index,item] of r.rows.entries()){const tr=document.createElement('tr');cell(tr,source?item.row:item.id);cell(tr,catalogLabel(item,'artist'));cell(tr,catalogLabel(item,'title'));cell(tr,catalogLabel(item,'tuning'));cell(tr,item.arrangement);const action=document.createElement('td');if(!source&&item.reviewable===true){const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Review song';button.addEventListener('click',()=>{if(catalogRowsToken===session()?.sessionToken&&catalogRows[index]===item)openCatalogEditor(item);});action.append(button);}else action.textContent=source?'Source only':'Review unavailable';tr.append(action);body.append(tr);}
   text('contentCatalogStatus',r.rows.length+' records on this page. Select Review song to edit and save changes.');text('contentPage','Page '+page+' of '+pages);$('contentPrevious').disabled=page<=1;$('contentNext').disabled=page>=pages;
  }catch(e){if(seq===epoch&&id===catalogRequest)text('contentCatalogStatus','Catalog unavailable: '+error(e));}
