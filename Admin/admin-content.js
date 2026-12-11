@@ -324,7 +324,28 @@ $('releaseDate').addEventListener('input',markReleaseDirty);
 window.addEventListener('beforeunload',e=>{if(releaseWriting){e.preventDefault();e.returnValue='';}});
 
 
-function switchView(next){if(view==='releases'&&next!=='releases'&&dirty&&!confirm('Discard unsaved Patch Notes changes?'))return;view=next==='releases'?'releases':'catalog';$('contentCatalog').hidden=view!=='catalog';$('contentReleases').hidden=view!=='releases';document.querySelectorAll('[data-content-view]').forEach(b=>{const selected=b.dataset.contentView===view;b.classList.toggle('active',selected);b.setAttribute('aria-selected',String(selected));});if(role)(view==='catalog'?catalog():loadReleaseNotes());}
+function switchView(next){
+ next=next==='releases'?'releases':'catalog';
+ if(view==='releases'&&next!=='releases'&&dirty&&!confirm('Discard unsaved Patch Notes changes?')){
+  const expected=view==='releases'?'#releases':'';
+  if(location.hash!==expected)history.replaceState(null,'',location.pathname+location.search+expected);
+  return;
+ }
+ view=next;
+ const heading=document.querySelector('header.top h1');
+ const subtitle=document.querySelector('header.top h1 + p');
+ if(heading)heading.textContent=view==='releases'?'Patch Notes':'Song Catalog';
+ if(subtitle)subtitle.textContent=view==='releases'?'Create, edit, preview and publish release notes.':'Manage Songbook catalog entries and song metadata.';
+ document.title=(view==='releases'?'Patch Notes':'Song Catalog')+' | Songbook Admin';
+ const sidebar=document.getElementById('adminSidebar');
+ if(sidebar){for(const a of sidebar.querySelectorAll('nav a[href]')){
+  const u=new URL(a.getAttribute('href'),location.href);
+  const active=u.pathname.split('/').pop()==='content.html' && (view==='releases'?u.hash==='#releases':!u.hash);
+  a.classList.toggle('active',active);
+  if(active){a.setAttribute('aria-current','page');const group=a.closest('details');if(group)group.open=true;}
+  else a.removeAttribute('aria-current');
+ }}
+$('contentCatalog').hidden=view!=='catalog';$('contentReleases').hidden=view!=='releases';document.querySelectorAll('[data-content-view]').forEach(b=>{const selected=b.dataset.contentView===view;b.classList.toggle('active',selected);b.setAttribute('aria-selected',String(selected));});if(role)(view==='catalog'?catalog():loadReleaseNotes());}
 
 let catalogEdit=null,catalogEditSequence=0;
 const catalogSessionToken=()=>session()?.sessionToken||'';
@@ -532,7 +553,7 @@ $('contentCatalogRefresh').addEventListener('click',()=>catalog(true));
 $('contentSearch').addEventListener('input',()=>{clearTimeout(catalogTimer);catalogTimer=setTimeout(()=>{query=$('contentSearch').value;page=1;catalog();},300);});
 $('contentFilter').addEventListener('change',()=>{filter=$('contentFilter').value;page=1;catalog();});
 $('contentPrevious').addEventListener('click',()=>{if(page>1){page--;catalog();}});$('contentNext').addEventListener('click',()=>{if(page<pages){page++;catalog();}});
-document.querySelectorAll('[data-content-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.contentView)));
+document.querySelectorAll('[data-content-view]').forEach(b=>b.addEventListener('click',()=>{const hash=b.dataset.contentView==='releases'?'#releases':'';if(location.hash!==hash)location.hash=hash;else switchView(b.dataset.contentView);}));
 window.addEventListener('hashchange',()=>switchView(location.hash==='#releases'?'releases':'catalog'));
 const toggle=$('adminMobileMenu'),backdrop=$('adminNavBackdrop');function close(){document.body.classList.remove('admin-nav-open');document.documentElement.classList.remove('admin-mobile-menu-open');toggle.setAttribute('aria-expanded','false');backdrop.hidden=true;}
 toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';document.body.classList.toggle('admin-nav-open',open);document.documentElement.classList.toggle('admin-mobile-menu-open',open);toggle.setAttribute('aria-expanded',String(open));backdrop.hidden=!open;});backdrop.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});window.addEventListener('storage',e=>{if(e.key===KEY){close();leaveReleaseNotes();bootstrap();}});
