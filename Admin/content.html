@@ -251,7 +251,7 @@ dialog .editor{min-width:0}dialog input,dialog select,dialog textarea{max-width:
 #catalogConfirm[hidden]{display:none!important}#catalogPreviewOnlyNote{padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
 #catalogDialog{width:min(760px,calc(100% - 24px));max-height:90dvh;overflow:auto}
 #catalogDialog fieldset{min-width:0}#catalogDialog .actions{margin:10px 0}
-</style></head><body><div class="shell">
+</style><style id="admin-sidebar-primary-nav">.analytics-subnav:has(> [data-community-view]),.analytics-subnav:has(> [data-content-view]),.analytics-subnav:has(> [data-health-module-view]),.analytics-subnav:has(> [data-settings-view]){display:none!important}</style></head><body><div class="shell">
 <div class="admin-nav-backdrop" id="adminNavBackdrop" hidden></div>
 <aside class="rail" id="adminSidebar"><div class="brand"><img class="brand-mark" src="logo.png" alt="" width="42" height="42"><div><strong>Songbook Admin</strong><small>Management Console</small></div></div><nav class="nav" aria-label="Admin sections">
 <a href="overview.html">Overview</a>
@@ -297,4 +297,20 @@ dialog .editor{min-width:0}dialog input,dialog select,dialog textarea{max-width:
 <div class="actions"><button class="btn" id="catalogPreviewTrack" type="button">Preview override</button><button class="btn" id="catalogRemoveTrack" type="button">Preview removing manual override</button></div>
 <p class="note">Removing an override restores the inherited match, if there is one. It does not delete the inherited match.</p></div>
 <div class="detail" id="catalogPreviewValues"></div><button aria-hidden="true" class="btn primary" disabled="" hidden="" id="catalogConfirm" tabindex="-1" type="button">Confirm and save</button><div class="feedback" id="catalogEditStatus" role="status"></div><p class="note" id="catalogPreviewOnlyNote" role="status">Preview-only migration: this editor cannot save changes. Confirm and save will be enabled in Package 2 after write-safety testing.</p></div></div>
-</dialog></body><script src="admin-navigation.js" defer></script></html>
+</dialog><script id="admin-dynamic-navigation">(function(){'use strict';
+const pages={
+'overview.html':{'':['Overview','Admin Console overview and current priorities.']},
+'analytics.html':{'':['Analytics & Insights','Explore Songbook activity and trends.']},
+'content.html':{'':['Song Catalog','Manage catalog entries and song metadata.'],'releases':['Patch Notes','Manage published release notes.']},
+'community.html':{'tickets':['Issues & Ideas','Review reports, feedback, and ideas.'],'requests':['Song Requests','Review and manage requested songs.'],'profiles':['Profiles','Manage Songbook profiles.']},
+'health.html':{'health':['System Overview','Monitor system status and diagnostics.'],'audit':['Audit Log','Review administrative activity.'],'recovery':['History Recovery','Review and restore historical records.']},
+'settings.html':{'settings':['Site Settings','Configure Songbook settings.'],'roles':['Access Roles','Manage administrator access.']}
+};
+function sync(){const file=location.pathname.split('/').pop()||'overview.html',views=pages[file];if(!views)return;
+let hash=decodeURIComponent(location.hash.slice(1));if(!(hash in views))hash=Object.keys(views)[0];
+const title=document.querySelector('header.top h1'),subtitle=document.querySelector('header.top h1 + p');if(title)title.textContent=views[hash][0];if(subtitle)subtitle.textContent=views[hash][1];document.title=views[hash][0]+' | Songbook Admin';
+const sidebar=document.getElementById('adminSidebar');if(!sidebar)return;
+for(const a of sidebar.querySelectorAll('nav a[href]')){const u=new URL(a.getAttribute('href'),location.href);const target=u.pathname.split('/').pop();const targetHash=decodeURIComponent(u.hash.slice(1));const active=target===file && (targetHash===hash || (!targetHash && hash===Object.keys(views)[0]));a.classList.toggle('active',active);if(active){a.setAttribute('aria-current','page');const group=a.closest('details');if(group)group.open=true;}else a.removeAttribute('aria-current');}
+}
+addEventListener('hashchange',sync);addEventListener('pageshow',sync);sync();
+})();</script></body></html>
