@@ -2,70 +2,334 @@
 'use strict';
 const API='https://script.google.com/macros/s/AKfycbx5EPKuoSLjsOj94G1Dufnq1PzZwuNo0cMUQ8ZMMns9fbKO67HFDgHr0zu7lkAAWOPI/exec',KEY='shopSongbookProfileSessionV2';
 const $=id=>document.getElementById(id);
-let epoch=0,role='',page=1,pages=1,query='',filter='',sort='',catalogRequest=0,releaseRequest=0,view='catalog',catalogTimer=null,catalogRows=[],catalogRowsToken='';
+const SESSION_KEY=KEY;
+let epoch=0,role='',page=1,pages=1,query='',filter='',catalogRequest=0,releaseRequest=0,view='catalog',catalogTimer=null,catalogRows=[],catalogRowsToken='';
 function session(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');return s&&!s.needsReauth&&s.sessionToken?s:null;}catch{return null;}}
 function error(e){return e?.name==='AbortError'?'Request timed out.':String(e?.message||'Request failed.');}
 async function api(action,params={}){
  const s=session();if(!s)throw Error('Sign in to Songbook first.');const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),25000);
- try{const response=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,sessionToken:s.sessionToken,...params}),cache:'no-store',signal:ctl.signal});if(!response.ok)throw Error('Backend unavailable.');const result=await response.json();if(session()?.sessionToken!==s.sessionToken)throw Error('Session changed.');if(!result?.success)throw Error(result?.message||'Request failed.');return result;}finally{clearTimeout(timer);}
+ try{const response=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,sessionToken:s.sessionToken,...params}),cache:'no-store',signal:ctl.signal});if(!response.ok)throw new TransportError('response');const result=await response.json();if(session()?.sessionToken!==s.sessionToken)throw Error('Session changed.');if(!result?.success){const err=new Error(result?.message||'Request failed.');err.code=result?.code;err.kind=result?.kind;throw err;}return result;}catch(e){if(e?.name==='AbortError')throw new TransportError('timeout');throw e;}finally{clearTimeout(timer);}
 }
 function gate(text){$('app').classList.add('hidden');$('gate').hidden=false;$('gateText').textContent=text;}
 function show(){ $('gate').hidden=true;$('app').classList.remove('hidden');}
 function text(id,value){$(id).textContent=String(value??'');}
 function cell(row,value){const td=document.createElement('td');td.textContent=String(value??'');row.append(td);}
-const qualityLabels={'duplicate-id':'Duplicate stable song ID','invalid-id':'Missing or invalid stable song ID','possible-duplicate':'Possible duplicate','missing-overall-tuning':'Missing or unknown overall tuning','missing-lead-tuning':'Missing or unknown Lead tuning','missing-rhythm-tuning':'Missing or unknown Rhythm tuning','missing-bass-tuning':'Missing or unknown Bass tuning','no-spotify':'No effective Spotify match'};
-function renderCatalogStats(r,source){
- const c=r.coverage,ss=r.sourceSummary;
- const stats=source?(ss?.available?[['Source rows',ss.total],['Artists',ss.artists],['Missing artist/title',ss.missingTotal],['Repeated source artist/title',ss.duplicateTotal],['With source Spotify ID',ss.spotify?.verified],['Missing source Spotify ID',ss.spotify?.unmatched],['Source Spotify ID coverage',(ss.spotify?.coverage??'—')+'%']]:[]):r.available&&c?[['Published songs',c.songs],['Artists',c.artists],['With Spotify ID',c.withId],['Missing Spotify ID',c.missing],['Spotify coverage',c.percent+'%']]:[];
- const area=$('contentCatalogSummary');area.replaceChildren();for(const [label,value] of stats){const el=document.createElement('div');el.className='stat';const small=document.createElement('small'),big=document.createElement('b');small.textContent=label;big.textContent=String(value??'—');el.append(small,big);area.append(el);}
-}
 async function catalog(force=false){
- if(!role)return;const id=++catalogRequest,seq=epoch;const source=['source','source-unmatched','missing'].includes(filter),quality=!source&&sort==='quality';
- $('contentSort').classList.toggle('hidden',source);$('contentQualityHelp').classList.toggle('hidden',!quality);
- catalogRows=[];catalogRowsToken='';discardCatalogEditor();if($('catalogDialog').open)$('catalogDialog').close();text('contentCatalogStatus','Loading catalog…');$('contentCatalogRows').replaceChildren();
- try{const r=await api('adminCatalogSearch',{catalogView:source?'source':'published',page,pageSize:100,query,filter:filter==='source'?'':filter==='source-unmatched'?'unmatched':filter,...(quality?{sort:'quality'}:{})});if(seq!==epoch||id!==catalogRequest)return;
-  if(!Array.isArray(r.rows)||!Number.isInteger(r.page)||!Number.isInteger(r.totalPages)||(!source&&!r.coverage)||(quality&&r.catalogSort!=='quality'))throw Error('Incomplete catalog response.');
-  page=r.page;pages=Math.max(1,r.totalPages);renderCatalogStats(r,source);catalogRows=r.rows;catalogRowsToken=session()?.sessionToken||'';const body=$('contentCatalogRows');body.replaceChildren();
-  for(const [index,item] of r.rows.entries()){
-   const tr=document.createElement('tr');cell(tr,source?item.row:item.id);cell(tr,catalogLabel(item,'artist'));cell(tr,catalogLabel(item,'title'));cell(tr,catalogLabel(item,'tuning'));cell(tr,item.arrangement);
-   cell(tr,item.spotify?(source?'ID present':item.spotifySource==='override'?'Manual override':'Inherited match'):'Missing');
-   const action=document.createElement('td');
-   if(quality&&Array.isArray(item.qualityIssues)){const badges=document.createElement('div');badges.className='catalog-issues';for(const issue of item.qualityIssues){const b=document.createElement('span');b.className='badge';b.textContent=qualityLabels[issue]||issue;badges.append(b);}action.append(badges);}
-   if(!source&&item.reviewable===true){const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Review song';button.addEventListener('click',()=>{if(catalogRowsToken===session()?.sessionToken&&catalogRows[index]===item)openCatalogEditor(item);});action.append(button);}else if(!action.childElementCount)action.textContent=source?'—':'Review unavailable';tr.append(action);body.append(tr);
-  }
-  text('contentCatalogStatus',source?'These are original Setlist values without manual overrides.':'Display labels and other overrides apply only to the selected song ID.');text('contentPage','Page '+page+' of '+pages);$('contentPrevious').disabled=page<=1;$('contentNext').disabled=page>=pages;
+ if(!role)return;const id=++catalogRequest,seq=epoch;const source=filter==='source'||filter==='source-unmatched';
+ catalogRows=[];catalogRowsToken='';if(!catalogEdit?.saving){discardCatalogEditor();if($('catalogDialog').open)$('catalogDialog').close();}text('contentCatalogStatus','Loading catalog…');$('contentCatalogRows').replaceChildren();
+ try{const r=await api('adminCatalogSearch',{catalogView:source?'source':'published',page,pageSize:100,query,filter:filter==='source'?'':filter==='source-unmatched'?'unmatched':filter});if(seq!==epoch||id!==catalogRequest)return;
+  if(!Array.isArray(r.rows)||!Number.isInteger(r.page)||!Number.isInteger(r.totalPages))throw Error('Incomplete catalog response.');
+  page=r.page;pages=Math.max(1,r.totalPages);catalogRows=r.rows;catalogRowsToken=session()?.sessionToken||'';const body=$('contentCatalogRows');body.replaceChildren();
+  for(const [index,item] of r.rows.entries()){const tr=document.createElement('tr');cell(tr,source?item.row:item.id);cell(tr,catalogLabel(item,'artist'));cell(tr,catalogLabel(item,'title'));cell(tr,catalogLabel(item,'tuning'));cell(tr,item.arrangement);const action=document.createElement('td');if(!source&&item.reviewable===true){const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Review song';button.addEventListener('click',()=>{if(catalogRowsToken===session()?.sessionToken&&catalogRows[index]===item)openCatalogEditor(item);});action.append(button);}else action.textContent=source?'Source only':'Review unavailable';tr.append(action);body.append(tr);}
+  text('contentCatalogStatus',r.rows.length+' records on this page. Select Review song to preview changes. Saving remains in legacy Admin.');text('contentPage','Page '+page+' of '+pages);$('contentPrevious').disabled=page<=1;$('contentNext').disabled=page>=pages;
  }catch(e){if(seq===epoch&&id===catalogRequest)text('contentCatalogStatus','Catalog unavailable: '+error(e));}
 }
-let releaseEntries=[],releaseEntry=null,releaseSequence=0;
-function releaseBadge(entry){return entry?.badgeOverride??entry?.legacy?.badge??'';}
-function releaseRenderText(entry,container){
- const area=$(container);area.replaceChildren();if(!entry)return;
- const title=document.createElement('h3');title.textContent=entry.title||'';const meta=document.createElement('p');meta.className='note';meta.textContent=[entry.version,entry.product,releaseBadge(entry)].filter(Boolean).join(' · ');area.append(title,meta);
- const body=document.createElement('div');body.className='release-text';body.textContent=entry.notes||'';area.append(body);
+
+let dirty=false,editorInputRevision=0;
+const reads=new Set(),releaseReadControllers=new Map();
+function setDirty(v){dirty=!!v;}
+function optionList(select,items,label){select.replaceChildren();const option=document.createElement('option');option.value='';option.textContent=label;select.append(option);}
+function notice(message,state){feedback(view==='releases'?'releaseWriteStatus':'catalogEditStatus',message,state||'');}
+function invalidateAdminAudit(){} // Audit is server-owned; no audit cache exists on this isolated page.
+function writeUnknown(e){return ['timeout','response','connection','superseded'].includes(e?.kind)||e?.name==='AbortError';}
+function writeMessage(e,check){return writeUnknown(e)?'No confirmation was received. The operation may have succeeded. '+check:error(e);}
+function beginLoading(surface,label,content){const el=$(surface+'Loading')||$('releasesLoading')||$('catalogDialogLoading');if(el)el.textContent=label;return ()=>{if(el)el.textContent='';};}
+function cancelRead(key){releaseReadControllers.get(key)?.abort();releaseReadControllers.delete(key);reads.delete(key);}
+class TransportError extends Error{constructor(kind){super(kind==='response'?'The server response could not be verified.':kind);this.kind=kind;}}
+function requireRecord(r,key,predicate){if(!predicate(r?.[key]))throw new TransportError('response');return r[key];}
+function read(key,signature,options){
+ const current=session()?.sessionToken,seq=epoch,ctrl=new AbortController();
+ const old=releaseReadControllers.get(key);old?.abort();releaseReadControllers.set(key,ctrl);reads.add(key);
+ const stop=beginLoading(options.surface||'releases',options.label||'Loading…',options.content);
+ const run=(async()=>{
+  try{const result=await options.request(ctrl.signal);if(ctrl.signal.aborted||seq!==epoch||session()?.sessionToken!==current)return;options.render?.(result);}
+  catch(e){if(!ctrl.signal.aborted&&seq===epoch){feedback(options.status||'releaseListStatus',error(e),'error');options.fail?.(e);}}
+  finally{reads.delete(key);if(releaseReadControllers.get(key)===ctrl)releaseReadControllers.delete(key);stop();releaseControls();}
+ })();return run;
 }
-function showReleaseReadOnly(entry){releaseEntry=entry;$('releaseForm').classList.toggle('hidden',!entry);$('releaseLive').classList.add('hidden');$('releaseReview').classList.add('hidden');
- if(!entry)return;
- for(const [field,id] of Object.entries({version:'releaseVersion',title:'releaseTitle',notes:'releaseNotes'}))$(id).value=entry[field]||'';
- $('releaseProduct').value=entry.product==='admin'?'admin':'songbook';$('releaseBadge').value=releaseBadge(entry);$('releaseDate').value=entry.releaseDateOverride||'';
- $('releaseState').textContent='Draft revision '+(entry.revision||0)+' · Published revision '+(entry.publishedRevision||0)+' · Read-only migration';
- $('releaseFields').disabled=true;
- if(entry.published||entry.archiveFallback){$('releaseLive').classList.remove('hidden');releaseRenderText(entry.published||entry.archiveFallback,'releaseLiveContent');}
+const releaseInputs={version:'releaseVersion',title:'releaseTitle',notes:'releaseNotes'};
+let releaseEntry=null,releaseReview=null,releaseWriting=false,releaseNeedsRefresh=false,releaseListReady=false,releaseSequence=0;
+function releaseBadge(snapshot){return snapshot?.badgeOverride??snapshot?.legacy?.badge??'';}
+const releaseDateFormat=new Intl.DateTimeFormat('en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'});
+function releasePublicDate(snapshot){
+  if(snapshot.releaseDateOverride)return releaseDateFormat.format(new Date(snapshot.releaseDateOverride+'T00:00:00.000Z'));
+  if(snapshot.legacy)return snapshot.legacy.date;
+  const when=snapshot.releasedAt??snapshot.published?.releasedAt??snapshot.publishedAt;
+  return when?releaseDateFormat.format(new Date(when)):'First publication date (set when published)';
 }
-async function selectReleaseReadOnly(id){const seq=++releaseSequence;showReleaseReadOnly(null);if(!id)return;
- text('releaseEditorStatus','Loading saved release…');try{const r=await api('adminReleaseGet',{id});if(seq!==releaseSequence)return;if(r.entry?.id!==id)throw Error('Release record mismatch.');showReleaseReadOnly(r.entry);text('releaseEditorStatus','');}
- catch(e){if(seq===releaseSequence)text('releaseEditorStatus','Release unavailable: '+error(e));}}
-async function releases(){if(!role)return;const id=++releaseRequest,seq=epoch;releaseSequence++;text('releaseListStatus','Loading releases…');showReleaseReadOnly(null);
- try{const r=await api('adminReleaseList');if(seq!==epoch||id!==releaseRequest)return;if(!Array.isArray(r.entries))throw Error('Incomplete release list.');releaseEntries=r.entries;
- const select=$('releaseSelect');select.replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent='Choose a saved release';select.append(empty);
- for(const entry of r.entries){const opt=document.createElement('option');opt.value=entry.id;opt.textContent=(entry.product==='admin'?'Admin':'Songbook')+' · '+entry.version+' — '+entry.title;select.append(opt);}select.disabled=false;filterReleases();text('releaseListStatus',r.entries.length+' saved releases. Editing and publishing are disabled until guarded write testing.');}
- catch(e){if(seq===epoch&&id===releaseRequest)text('releaseListStatus','Releases unavailable: '+error(e));}}
-function filterReleases(){const value=$('releaseProductFilter').value;for(const option of $('releaseSelect').options){if(!option.value)continue;const entry=releaseEntries.find(e=>e.id===option.value);option.hidden=!!entry&&value!=='all'&&entry.product!==value;}}
-function switchView(next){view=next==='releases'?'releases':'catalog';$('contentCatalog').hidden=view!=='catalog';$('contentReleases').hidden=view!=='releases';document.querySelectorAll('[data-content-view]').forEach(b=>{const selected=b.dataset.contentView===view;b.classList.toggle('active',selected);b.setAttribute('aria-selected',String(selected));});if(role)(view==='catalog'?catalog():releases());}
+function releaseValues(){
+  const values=Object.fromEntries(Object.entries(releaseInputs).map(([field,id])=>[field,$(id).value]));
+  values.product=$('releaseProduct').value;
+
+  const badge=$('releaseBadge').value;
+  if(badge!==releaseBadge(releaseEntry))values.badgeOverride=badge;
+  const date=$('releaseDate').value;
+  if(date!==(releaseEntry.releaseDateOverride??''))values.releaseDateOverride=date;
+  return values;
+}
+function parseReleaseBlocks(text){
+  return text.split(/\n[ \t]*\n(?:[ \t]*\n)*/).filter(Boolean).map(block=>{
+    const lines=block.split('\n');
+    if(lines.length===1&&/^#{2,3} \S/.test(block)){
+      const pos=block.indexOf(' ');return ['h'+pos,block.slice(pos+1)];
+    }
+    if(lines.every(line=>/^(?:- |  - )\S/.test(line))){
+      const roots=[],stack=[];
+      lines.forEach(line=>{
+        const child=line.startsWith('  - '),value=line.slice(child?4:2);
+        if(child&&stack.length)stack[stack.length-1].children.push({text:value,children:[]});
+        else{const item={text:value,children:[]};roots.push(item);stack.length=0;stack.push(item);}
+      });
+      return ['nested-ul',roots];
+    }
+    return ['p',block];
+  });
+}
+function makeReleaseList(items,make){
+  const ul=make('ul');
+  items.forEach(item=>{
+    const li=make('li');li.textContent=item.text;
+    if(item.children.length)li.append(makeReleaseList(item.children,make));
+    ul.append(li);
+  });
+  return ul;
+}
+
+function releasePaint(snapshot,container){
+  const version=document.createElement('div'),title=document.createElement('h4'),notes=document.createElement('p');
+  version.className='note';version.textContent=snapshot.version;
+  title.textContent=snapshot.title;
+  const badge=releaseBadge(snapshot),meta=document.createElement('p');
+  meta.className='note';meta.textContent=releasePublicDate(snapshot)+(badge?' · '+badge:'');
+  if(snapshot.legacy){
+    const {blocks}=snapshot.legacy;
+    const content=blocks.map(([tag,value])=>{
+      const node=document.createElement(['h2','h3','ul'].includes(tag)?tag:'p');
+      if(tag==='ul'){
+        for(const text of value){const li=document.createElement('li');li.textContent=text;node.append(li);}
+      }else{node.textContent=value;if(tag==='p')node.className='release-text';}
+      return node;
+    });
+    $(container).replaceChildren(version,title,meta,...content);
+  }else{
+    const blocks=parseReleaseBlocks(snapshot.notes).map(([tag,value])=>{
+      if(tag==='nested-ul')return makeReleaseList(value,tag=>document.createElement(tag));
+      const node=document.createElement(tag);
+      node.textContent=value;
+      if(tag==='p')node.className='release-text';
+      return node;
+    });
+    $(container).replaceChildren(version,title,meta,...blocks);
+  }
+}
+function releaseControls(){
+  const has=!!releaseEntry,can=has&&!releaseWriting&&!releaseNeedsRefresh,reading=reads.has('releaseEditor');
+  $('releaseNew').disabled=!releaseListReady||releaseWriting||releaseNeedsRefresh;
+  $('releaseSelect').disabled=!releaseListReady||releaseWriting||releaseNeedsRefresh;
+  $('releaseFields').disabled=!can;
+  $('releaseSave').disabled=!can||(!dirty&&releaseEntry.revision>0);
+  $('releasePreview').disabled=!can||dirty||reading||reads.has('releasePreview')||!!releaseEntry.archiveCollision||releaseEntry.revision<=releaseEntry.publishedRevision;
+  $('releasePublish').disabled=!can||dirty||!releaseReview;
+  $('releaseDelete').disabled=!can||reading||releaseEntry.revision<1;
+}
+function clearReleaseReview(){
+  cancelRead('releasePreview');releaseReview=null;
+  $('releaseReview').classList.add('hidden');$('releaseReviewContent').replaceChildren();
+  feedback('releasePreviewStatus');
+}
+function showRelease(entry){
+  clearReleaseReview();releaseEntry=entry;setDirty(false);
+  $('releaseForm').classList.toggle('hidden',!entry);
+  const live=entry?.published||entry?.archiveFallback;
+  $('releaseLive').classList.toggle('hidden',!live);
+  $('releaseLiveHeading').textContent=entry?.archiveFallback?'Original public archive entry':entry?.publishedArchiveCollision?'Stored snapshot (not shown on Patch Notes)':'Current public snapshot';
+  $('releaseLive').open=false;$('releaseLiveContent').replaceChildren();
+  $('releaseState').textContent=!entry?'':!entry.revision?'Unsaved draft':!entry.published?(entry.legacy?'Original archive remains live · private draft revision ':'Private draft · revision ')+entry.revision:
+    'Public revision '+entry.publishedRevision+' · '+(entry.publishedRevision===entry.revision?'Draft matches the public version.':'Draft revision '+entry.revision+' has unpublished changes.');
+  if(entry?.archiveCollision)$('releaseState').textContent+=' This record conflicts with the archive and cannot be published here as-is.';
+  $('releaseVersion').readOnly=!!entry?.legacy;
+  $('releaseHelp').textContent=entry?.legacy
+    ?'Use ## major headings, ### subheadings, - bullets, and two spaces before - for nested bullets. Keep list lines together; separate sections with blank lines. Historical version labels are fixed.'
+    :'Use ## headings, ### subheadings, - bullets, and two spaces before - for nested bullets. Separate blocks with blank lines. Preview before publishing.';
+  for(const [field,id] of Object.entries(releaseInputs))$(id).value=entry?.[field]||'';
+  $('releaseProduct').value=entry?.product==='admin'?'admin':'songbook';
+
+  $('releaseBadge').value=releaseBadge(entry);
+  $('releaseDate').value=entry?.releaseDateOverride??'';
+  if(live)releasePaint(live,'releaseLiveContent');
+  releaseControls();
+}
+function releaseSelectLabel(entry){
+  if(entry.archiveCollision)return entry.version+' — '+entry.title+' (archive conflict)';
+  return (entry.product==='admin'?'Admin':'Songbook')+' · '+entry.version+' — '+entry.title+(entry.publishedRevision===0?(entry.legacy?' (archive · draft)':' (draft)'):entry.revision!==entry.publishedRevision?' (unpublished changes)':' (published)');
+}
+function releaseList(entries){
+  window.releaseProductEntries=entries;
+
+  optionList($('releaseSelect'),[],'Choose a saved release');
+  entries.forEach(entry=>{
+    const option=document.createElement('option');option.value=entry.id;option.textContent=releaseSelectLabel(entry);$('releaseSelect').append(option);
+  });
+  if(releaseEntry?.revision)$('releaseSelect').value=releaseEntry.id;
+  $('releaseProductFilter').dispatchEvent(new Event('change'));
+
+}
+function releaseUpsert(entry){
+  let option=[...$('releaseSelect').options].find(o=>o.value===entry.id);
+  if(!option){option=document.createElement('option');option.value=entry.id;$('releaseSelect').append(option);}
+  option.textContent=releaseSelectLabel(entry);$('releaseSelect').value=entry.id;$('releaseEmpty').textContent='';
+}
+function selectRelease(id){
+  const seq=++releaseSequence;
+  cancelRead('releaseEditor');feedback('releaseEditorStatus');feedback('releaseWriteStatus');showRelease(null);
+  $('releaseSelect').value=id;
+  if(!id){$('releaseEmpty').textContent='Choose a saved release or start a new draft.';return;}
+  $('releaseEmpty').textContent='';
+  const request=read('releaseEditor',id,{surface:'releases',status:'releaseEditorStatus',content:'releaseForm',label:'Loading the saved release…',
+    retry:()=>selectRelease(id),request:signal=>api('adminReleaseGet',{id},signal),render:r=>{
+      if(seq!==releaseSequence)return;
+      if(r.entry?.id!==id)throw new TransportError('response');
+      showRelease(r.entry);releaseNeedsRefresh=false;
+    }});
+  releaseControls();return request.finally(releaseControls);
+}
+function leaveReleaseNotes(){
+  releaseSequence++;cancelRead('releases');cancelRead('releaseEditor');releaseListReady=false;releaseNeedsRefresh=false;
+  feedback('releaseListStatus');feedback('releaseWriteStatus');feedback('releaseEditorStatus');
+  showRelease(null);releaseList([]);$('releaseEmpty').textContent='';
+}
+function loadReleaseNotes(force=false,sessionChanged=false){
+  if(releaseWriting&&!sessionChanged){notice('Wait for the release note operation to finish before refreshing.','error');return;}
+  if(force&&dirty&&!releaseNeedsRefresh&&!confirm('Discard unsaved changes and refresh?'))return;
+  const id=releaseEntry?.id||$('releaseSelect').value;
+  leaveReleaseNotes();
+  return read('releases','list',{status:'releaseListStatus',content:'releaseSelect',label:'Loading release notes…',
+    retry:()=>loadReleaseNotes(true),request:signal=>api('adminReleaseList',{},signal),render:r=>{
+      if(!Array.isArray(r.entries))throw new TransportError('response');
+      releaseListReady=true;releaseList(r.entries);releaseControls();
+      if(id&&r.entries.some(e=>e.id===id))selectRelease(id);
+      else $('releaseEmpty').textContent=r.entries.length?'Choose a saved release or start a new draft.':'No saved drafts yet. Start a new draft.';
+    }});
+}
+function newRelease(){
+  if(!releaseListReady||releaseWriting||releaseNeedsRefresh||dirty&&!confirm('Discard unsaved changes?'))return;
+  const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+  const hex=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join(''),id='REL-'+[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+  selectRelease('');showRelease({id,revision:0,publishedRevision:0});$('releaseEmpty').textContent='';$('releaseVersion').focus();
+}
+function previewRelease(){
+  if($('releasePreview').disabled)return;
+  clearReleaseReview();feedback('releaseWriteStatus');
+  const {id,revision}=releaseEntry,seq=releaseSequence;
+  const request=read('releasePreview',id+':'+revision,{surface:'releases',status:'releasePreviewStatus',content:'releaseForm',label:'Preparing the public preview…',
+    retry:previewRelease,request:signal=>api('adminReleasePreview',{id,revision},signal),render:r=>{
+      if(dirty||seq!==releaseSequence)return;
+      if(r.entry?.id!==id||r.entry.revision!==revision||typeof r.reviewToken!=='string')throw new TransportError('response');
+      releaseReview=r.reviewToken;releasePaint(r.entry,'releaseReviewContent');
+      $('releasePublishHelp').textContent=r.entry.published||r.entry.legacy?'This updates the existing card in place on Patch Notes. No notifications are sent.':'This makes the preview above public immediately. No notifications are sent.';
+      $('releaseReview').classList.remove('hidden');releaseControls();$('releaseReviewHeading').focus();
+    }});
+  releaseControls();return request.finally(releaseControls);
+}
+async function writeRelease(publish){
+  const button=$(publish?'releasePublish':'releaseSave');
+  if(button.disabled||!releaseEntry||releaseWriting)return;
+  const {id,revision}=releaseEntry,token=session()?.sessionToken,seq=releaseSequence,reviewToken=releaseReview;
+  const values=releaseValues();
+  if(!publish&&!$('releaseForm').reportValidity())return;
+  releaseWriting=true;releaseControls();busy(button,true);feedback('releaseWriteStatus');
+  const stop=beginLoading('releases',publish?'Publishing release notes…':'Saving the private draft…','releaseForm');
+  const current=()=>seq===releaseSequence&&session()?.sessionToken===token;
+  try{
+    const r=publish?await api('adminReleasePublish',{reviewToken,confirmed:true}):await api('adminReleaseSave',{id,revision,...values});
+    if(!current())return;
+    const entry=requireRecord(r,'entry',x=>x?.id===id&&Number.isSafeInteger(x.revision)&&(publish?
+      x.revision===revision&&x.publishedRevision===revision&&x.published&&releaseBadge(x.published)===releaseBadge(releaseEntry)&&
+        (x.published.releaseDateOverride??'')===(releaseEntry.releaseDateOverride??''):
+      x.revision>=revision&&x.revision<=revision+1&&(values.badgeOverride===undefined||x.badgeOverride===values.badgeOverride)&&
+        (values.releaseDateOverride===undefined||x.releaseDateOverride===values.releaseDateOverride)));
+    showRelease(entry);releaseUpsert(entry);
+    if(publish)invalidateAdminAudit();
+    feedback('releaseWriteStatus',publish?(r.unchanged?'This revision was already published.':'Published to Patch Notes.'):(r.unchanged?'The draft is already saved.':'Draft saved privately.'),'good');
+  }catch(e){
+    if(!current())return;
+    const uncertain=writeUnknown(e)||e.code==='RELEASE_UNCERTAIN';
+    if(uncertain||e.code==='CONFLICT'||e.code==='RELEASES_UNAVAILABLE'){
+      releaseNeedsRefresh=true;clearReleaseReview();
+      if(publish)invalidateAdminAudit();
+    }
+    feedback('releaseWriteStatus',writeMessage(e,'Use Refresh to verify the saved release'),'error');
+  }finally{
+    releaseWriting=false;stop();busy(button,false);releaseControls();
+  }
+}
+async function deleteRelease(){
+  const button=$('releaseDelete');
+  if(button.disabled||!releaseEntry||releaseWriting)return;
+  const {id,revision,publishedRevision,version,title,legacy}=releaseEntry;
+  const consequence=legacy
+    ? publishedRevision
+      ? 'The published release and its original public archive entry will both be hidden.'
+      : 'Even though this imported draft is private, deleting it also hides the matching original public archive entry.'
+    : publishedRevision&&!releaseEntry.publishedArchiveCollision?'Its published note will also be removed from Patch Notes.':'This does not remove any original public archive entry.';
+  const fallback=legacy?'\n\nBrowsers that have not received the deletion can still show the original archive if the feed is unavailable.':'';
+  if(!confirm(`Delete ${version} — ${title}?\n\n${consequence}\n\nThis permanently hides the release from Admin; there is no undo. Saved content and history are retained in storage for audit.${fallback}${dirty?'\n\nUnsaved edits will be discarded.':''}`))return;
+  const token=session()?.sessionToken,seq=releaseSequence;
+  const current=()=>seq===releaseSequence&&session()?.sessionToken===token;
+  clearReleaseReview();releaseWriting=true;releaseControls();busy(button,true);feedback('releaseWriteStatus');
+  const stop=beginLoading('releases','Deleting the selected release…','releaseForm');
+  try{
+    const r=await api('adminReleaseDelete',{id,revision,publishedRevision,confirmed:true});
+    if(!current())return;
+    requireSuccess(r,'The server rejected the deletion.');
+    if(r.id!==id||r.deleted!==true)throw new TransportError('response');
+    showRelease(null);
+    [...$('releaseSelect').options].find(o=>o.value===id)?.remove();
+    $('releaseSelect').value='';
+    $('releaseEmpty').textContent=$('releaseSelect').options.length>1?'Choose a saved release or start a new draft.':'No saved drafts yet. Start a new draft.';
+    invalidateAdminAudit();
+    feedback('releaseWriteStatus',r.unchanged?'This release was already deleted.':'Release deleted. Its history was kept for audit.','good');
+    $('releaseSelect').disabled=false;$('releaseSelect').focus();
+  }catch(e){
+    if(!current())return;
+    const uncertain=writeUnknown(e)||e.code==='RELEASE_UNCERTAIN';
+    if(uncertain||e.code==='CONFLICT'||e.code==='RELEASES_UNAVAILABLE'){
+      releaseNeedsRefresh=true;
+      if(uncertain)invalidateAdminAudit();
+    }
+    feedback('releaseWriteStatus',writeMessage(e,'Use Refresh to verify whether the release is still listed'),'error');
+  }finally{
+    releaseWriting=false;stop();busy(button,false);releaseControls();
+  }
+}
+$('releaseNew').onclick=newRelease;
+$('releaseDelete').onclick=deleteRelease;
+$('releaseProductFilter').onchange=()=>{const v=$('releaseProductFilter').value;[...$('releaseSelect').options].forEach(o=>{if(!o.value)return;const e=(window.releaseProductEntries||[]).find(x=>x.id===o.value);o.hidden=!!e&&v!=='all'&&(e.product||'songbook')!==v;});};
+$('releaseSelect').onchange=()=>{
+  if(dirty&&!confirm('Discard unsaved changes?')){$('releaseSelect').value=releaseEntry.revision?releaseEntry.id:'';return;}
+  selectRelease($('releaseSelect').value);
+};
+$('releaseForm').onsubmit=e=>{e.preventDefault();writeRelease(false);};
+$('releasePreview').onclick=previewRelease;
+$('releasePublish').onclick=()=>writeRelease(true);
+function markReleaseDirty(){
+  if(releaseWriting||!releaseEntry)return;
+  setDirty(true);editorInputRevision++;clearReleaseReview();feedback('releaseWriteStatus');releaseControls();
+}
+Object.values(releaseInputs).forEach(id=>$(id).addEventListener('input',markReleaseDirty));
+$('releaseBadge').addEventListener('change',markReleaseDirty);
+$('releaseProduct').addEventListener('change',markReleaseDirty);
+
+$('releaseDate').addEventListener('input',markReleaseDirty);
+window.addEventListener('beforeunload',e=>{if(releaseWriting){e.preventDefault();e.returnValue='';}});
+
+
+function switchView(next){if(view==='releases'&&next!=='releases'&&dirty&&!confirm('Discard unsaved Patch Notes changes?'))return;view=next==='releases'?'releases':'catalog';$('contentCatalog').hidden=view!=='catalog';$('contentReleases').hidden=view!=='releases';document.querySelectorAll('[data-content-view]').forEach(b=>{const selected=b.dataset.contentView===view;b.classList.toggle('active',selected);b.setAttribute('aria-selected',String(selected));});if(role)(view==='catalog'?catalog():loadReleaseNotes());}
 
 let catalogEdit=null,catalogEditSequence=0;
 const catalogSessionToken=()=>session()?.sessionToken||'';
 const dialogs=['catalogDialog'];
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
 function feedback(id,value='',state='',retry){const el=$(id);if(!el)return;el.replaceChildren();el.textContent=value;el.dataset.state=state;if(retry){const button=document.createElement('button');button.type='button';button.className='btn';button.textContent='Retry';button.addEventListener('click',retry);el.append(button);}}
 function busy(id,value){const el=$(id);if(el)el.setAttribute('aria-busy',String(value));}
 function beginLoading(surface,label){const el=$('catalogDialogLoading');el.textContent=label;return ()=>{el.textContent='';};}
@@ -118,7 +382,7 @@ function syncCatalogEditor(){
     $(id+'Restore').disabled=!ready||e.previewing||!part?.override;
     for(const action of ['Preview','Restore'])busy(id+action,!!e?.previewing&&e.previewButton===id+action);
   }
-  $('catalogConfirm').disabled=true;
+  $('catalogConfirm').disabled=!ready||!!e?.previewing||!e?.review;
   $('catalogEditClose').disabled=!!e?.saving;busy('catalogConfirm',!!e?.saving);
   ['catalogPreviewTrack','catalogRemoveTrack','catalogPreviewArrangement','catalogRestoreArrangement','catalogPreviewDisplay'].forEach(id=>busy(id,!!e?.previewing&&e.previewButton===id));
 }
@@ -215,8 +479,30 @@ async function previewCatalogChange(button,changes,kind,retry){
 }
 
 
+async function saveCatalogTrack(){
+  const e=catalogEdit;if(!e?.review||e.finished||e.saving||e.previewing||!catalogEditorIsCurrent(e,e.seq))return;
+  const seq=e.seq;e.saving=true;syncCatalogEditor();feedback('catalogEditStatus');
+  const release=e.release=beginLoading('catalogDialog','Saving the reviewed override…','catalogEditPane');
+  try{
+    const r=await api('adminCatalogCommit',{fingerprint:e.review.fingerprint,confirmed:true});if(!catalogEditorIsCurrent(e,seq))return;
+    if(r.status==='committed'&&e.review.kind==='instrument-tuning'&&Object.hasOwn(catalogInstrumentTuningInputs,r.instrument)&&validCatalogInstrumentTuning(r.instrumentTuning)){
+      e.instrumentTunings[r.instrument]=r.instrumentTuning;renderCatalogInstrumentTuning(catalogInstrumentTuningInputs[r.instrument],r.instrumentTuning);
+    }
+    if(r.status==='committed'||r.status==='uncertain'||r.code==='CONFLICT'){
+      e.finished=true;catalogRows=[];catalogRowsToken="";catalog(true);
+    }else if(r.code!=='BUSY'){e.review=null;$('catalogPreviewValues').replaceChildren();}
+    if(!r.status&&!['CONFLICT','FORBIDDEN','SESSION_REQUIRED'].includes(r.code))throw new TransportError('response');
+    if(r.status==='uncertain')notice(r.message||'Verify the catalog change in Audit Log before trying again.','error');
+    feedback('catalogEditStatus',(r.message||'The save could not be confirmed.')+(r.code==='CONFLICT'?' Close and reopen the song before previewing again.':''),r.success&&(!r.audit||r.audit==='written')&&(!r.cache||r.cache==='invalidated')?'':'error');
+  }catch(err){
+    if(!catalogEditorIsCurrent(e,seq))return;
+    e.finished=true;catalogRows=[];catalogRowsToken="";catalog(true);
+    const message=writeMessage(err,'Reopen the refreshed song and check Audit Log');feedback('catalogEditStatus',message,'error');notice(message,'error');
+  }finally{release();if(catalogEdit===e){e.saving=false;syncCatalogEditor();}}
+}
 function discardCatalogEditor(){const e=catalogEdit;if(!e)return;catalogEdit=null;catalogEditSequence++;e.controller?.abort();e.release?.();feedback('catalogEditStatus');}
 function closeCatalogEditor(){if(catalogEdit?.saving)return;$('catalogDialog').close();discardCatalogEditor();}
+$('catalogConfirm').addEventListener('click',saveCatalogTrack);
 $('catalogEditClose').addEventListener('click',closeCatalogEditor);
 $('catalogDialog').addEventListener('cancel',e=>{e.preventDefault();closeCatalogEditor();});
 $('catalogDialog').addEventListener('close',discardCatalogEditor);
@@ -242,13 +528,13 @@ async function bootstrap(){const seq=++epoch;role='';discardCatalogEditor();if($
  try{const result=await api('adminSidebarAccess');if(seq!==epoch)return;if(!['Owner','Administrator'].includes(result.admin?.role)){gate('Administrator access required.');return;}role=result.admin.role;text('adminRole',role);show();switchView(location.hash==='#releases'?'releases':'catalog');}
  catch(e){if(seq===epoch)gate('Could not load Content Management: '+error(e));}}
 $('retry').addEventListener('click',bootstrap);$('refresh').addEventListener('click',bootstrap);
-$('contentCatalogRefresh').addEventListener('click',()=>catalog(true));$('releaseProductFilter').addEventListener('change',filterReleases);$('releaseSelect').addEventListener('change',()=>selectReleaseReadOnly($('releaseSelect').value));$('releasePreview').addEventListener('click',()=>{});
+$('contentCatalogRefresh').addEventListener('click',()=>catalog(true));$('contentReleasesRefresh').addEventListener('click',()=>loadReleaseNotes(true));
 $('contentSearch').addEventListener('input',()=>{clearTimeout(catalogTimer);catalogTimer=setTimeout(()=>{query=$('contentSearch').value;page=1;catalog();},300);});
-$('contentFilter').addEventListener('change',()=>{filter=$('contentFilter').value;page=1;catalog();});$('contentSort').addEventListener('change',()=>{sort=$('contentSort').value;page=1;catalog();});
+$('contentFilter').addEventListener('change',()=>{filter=$('contentFilter').value;page=1;catalog();});
 $('contentPrevious').addEventListener('click',()=>{if(page>1){page--;catalog();}});$('contentNext').addEventListener('click',()=>{if(page<pages){page++;catalog();}});
 document.querySelectorAll('[data-content-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.contentView)));
 window.addEventListener('hashchange',()=>switchView(location.hash==='#releases'?'releases':'catalog'));
 const toggle=$('adminMobileMenu'),backdrop=$('adminNavBackdrop');function close(){document.body.classList.remove('admin-nav-open');document.documentElement.classList.remove('admin-mobile-menu-open');toggle.setAttribute('aria-expanded','false');backdrop.hidden=true;}
-toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';document.body.classList.toggle('admin-nav-open',open);document.documentElement.classList.toggle('admin-mobile-menu-open',open);toggle.setAttribute('aria-expanded',String(open));backdrop.hidden=!open;});backdrop.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});window.addEventListener('storage',e=>{if(e.key===KEY){close();bootstrap();}});
+toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';document.body.classList.toggle('admin-nav-open',open);document.documentElement.classList.toggle('admin-mobile-menu-open',open);toggle.setAttribute('aria-expanded',String(open));backdrop.hidden=!open;});backdrop.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});window.addEventListener('storage',e=>{if(e.key===KEY){close();leaveReleaseNotes();bootstrap();}});
 bootstrap();
 })();
