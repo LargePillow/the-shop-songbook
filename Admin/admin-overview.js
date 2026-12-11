@@ -22,12 +22,54 @@ function showGate(text){$('app').classList.add('hidden');$('gate').hidden=false;
 function showApp(){ $('gate').hidden=true;$('app').classList.remove('hidden'); }
 function setText(id,value){const e=$(id);if(e)e.textContent=String(value??'');}
 function row(label,value,tone){const el=document.createElement('div');el.className='overview-status-row';const a=document.createElement('strong'),b=document.createElement('span');a.textContent=label;b.textContent=value;b.className=tone;el.append(a,b);return el;}
+// Use the same public, paginated release feed as Songbook Patch Notes.
+// Only an explicit Current release badge is authoritative. Never guess from
+// version order, frontend build metadata, or a stale locally stored value.
+const RELEASE_PAGE_LIMIT=100;
+function currentReleaseVersions(notes){
+ const winners={songbook:null,admin:null};
+ for(const note of notes){
+  if(!note||typeof note!=='object')continue;
+  const product=note.product==='admin'?'admin':note.product==='songbook'?'songbook':null;
+  if(!product||!/^current release$/i.test(String(note.badgeOverride||'').trim()))continue;
+  if(typeof note.version!=='string'||!note.version.trim())continue;
+  const time=Date.parse(note.publishedAt||'');if(!Number.isFinite(time))continue;
+  if(!winners[product]||time>winners[product].time)winners[product]={version:note.version.trim(),time};
+ }
+ return {songbook:winners.songbook?.version||null,admin:winners.admin?.version||null};
+}
+async function fetchCurrentReleaseVersions(signal){
+ const notes=[],seen=new Set();
+ for(let page=0;page<RELEASE_PAGE_LIMIT;page++){
+  const url=new URL(API);url.searchParams.set('action','getPublishedReleaseNotes');url.searchParams.set('page',String(page));
+  const response=await fetch(url,{method:'GET',cache:'no-store',credentials:'omit',signal});
+  if(!response.ok)throw Error('Release notes request failed.');
+  const data=await response.json();
+  if(data?.success!==true||data.page!==page||typeof data.hasOlder!=='boolean'||!Array.isArray(data.notes))throw Error('Invalid release notes response.');
+  if(data.hasOlder&&!data.notes.length)throw Error('Incomplete release notes listing.');
+  for(const note of data.notes){if(typeof note?.id!=='string'||seen.has(note.id))throw Error('Duplicate or invalid release entry.');seen.add(note.id);notes.push(note);}
+  if(!data.hasOlder)return currentReleaseVersions(notes);
+ }
+ throw Error('Release notes pagination limit reached.');
+}
+async function loadCurrentReleaseVersions(generation,identity){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+ try{
+  const versions=await fetchCurrentReleaseVersions(controller.signal);
+  if(generation!==epoch||session()?.sessionToken!==identity)return;
+  setText('overviewSongbookVersion',versions.songbook||'No current release marked');
+  setText('overviewAdminVersion',versions.admin||'No current release marked');
+ }catch(e){
+  if(generation!==epoch||session()?.sessionToken!==identity)return;
+  setText('overviewSongbookVersion','Unavailable');setText('overviewAdminVersion','Unavailable');
+  $('overviewSongbookVersion').title=$('overviewAdminVersion').title='Could not load published release badges: '+message(e);
+ }finally{clearTimeout(timer);}
+}
 function renderSummary(result){
  const summary=result.summary||{},health=result.health||{},sheets=Array.isArray(health.sheets)?health.sheets:[];
- const songbook=document.querySelector('meta[name="songbook-version"]')?.content||'';
- const admin=document.querySelector('meta[name="songbook-file-revision"]')?.content||'';
- setText('overviewSongbookVersion',songbook.replace(/^Songbook-/,'')||'Not reported');
- setText('overviewAdminVersion',admin.replace(/^admin-/,'')||'Not reported');
+ // Versions are published release metadata, not build or HTML meta versions.
+ setText('overviewSongbookVersion','Checking current release…');
+ setText('overviewAdminVersion','Checking current release…');
  setText('overviewBackendBuild','Backend build: '+(health.build||'Not reported')+' · Backend Admin: '+(health.adminVersion||'Not reported'));
  const missing=sheets.filter(x=>!x.exists).length,status=$('overviewSystemStatus');status.replaceChildren();
  status.append(row('Admin API','Connected','good'),row('Storage',sheets.length?(missing?missing+' missing sheets':sheets.length+' sheets available'):'Not reported',missing?'bad':'good'),row('Access',result.admin?.role||'Not reported','good'),row('Notification delivery','Open System Health for live status','warn'));
@@ -63,7 +105,7 @@ async function load(){
   if(verify.admin?.role==='Moderator'){showGate('This Overview requires Administrator access. Open the existing Admin Console for Moderator tools.');return;}
   const result=await api('adminOverview',{},controller.signal);if(generation!==epoch)return;
   if(!result.admin||result.admin.role!==verify.admin.role)throw Error('Administrator access not confirmed.');
-  profile=identity.sessionToken;renderSummary(result);showApp();loadPreview();
+  profile=identity.sessionToken;renderSummary(result);showApp();loadPreview();loadCurrentReleaseVersions(generation,identity.sessionToken);
  }catch(e){if(generation===epoch)showGate('Could not load Overview: '+message(e));}
 }
 $('retry').addEventListener('click',load);$('refresh').addEventListener('click',load);
