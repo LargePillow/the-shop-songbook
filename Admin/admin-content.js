@@ -21,7 +21,7 @@ async function catalog(force=false){
   if(!Array.isArray(r.rows)||!Number.isInteger(r.page)||!Number.isInteger(r.totalPages))throw Error('Incomplete catalog response.');
   page=r.page;pages=Math.max(1,r.totalPages);catalogRows=r.rows;catalogRowsToken=session()?.sessionToken||'';const body=$('contentCatalogRows');body.replaceChildren();
   for(const [index,item] of r.rows.entries()){const tr=document.createElement('tr');cell(tr,source?item.row:item.id);cell(tr,catalogLabel(item,'artist'));cell(tr,catalogLabel(item,'title'));cell(tr,catalogLabel(item,'tuning'));cell(tr,item.arrangement);const action=document.createElement('td');if(!source&&item.reviewable===true){const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Review song';button.addEventListener('click',()=>{if(catalogRowsToken===session()?.sessionToken&&catalogRows[index]===item)openCatalogEditor(item);});action.append(button);}else action.textContent=source?'Source only':'Review unavailable';tr.append(action);body.append(tr);}
-  text('contentCatalogStatus',r.rows.length+' records on this page. Select Review song to preview changes. Saving remains in legacy Admin.');text('contentPage','Page '+page+' of '+pages);$('contentPrevious').disabled=page<=1;$('contentNext').disabled=page>=pages;
+  text('contentCatalogStatus',r.rows.length+' records on this page. Select Review song to edit and save changes.');text('contentPage','Page '+page+' of '+pages);$('contentPrevious').disabled=page<=1;$('contentNext').disabled=page>=pages;
  }catch(e){if(seq===epoch&&id===catalogRequest)text('contentCatalogStatus','Catalog unavailable: '+error(e));}
 }
 
@@ -543,7 +543,7 @@ $('catalogPreviewArrangement').addEventListener('click',()=>previewCatalogArrang
 $('catalogRestoreArrangement').addEventListener('click',()=>previewCatalogArrangement(true));
 $('catalogPreviewTrack').addEventListener('click',()=>previewCatalogTrack(false));
 $('catalogRemoveTrack').addEventListener('click',()=>previewCatalogTrack(true));
-// No adminCatalogCommit invocation, handler, or writable confirmation button in Package 1.
+// Commit only the server-reviewed fingerprint after explicit confirmation.
 
 async function bootstrap(){const seq=++epoch;role='';discardCatalogEditor();if($('catalogDialog').open)$('catalogDialog').close();if(!session()){gate('Sign in through Songbook Profiles first.');return;}gate('Checking Administrator access…');
  try{const result=await api('adminSidebarAccess');if(seq!==epoch)return;if(!['Owner','Administrator'].includes(result.admin?.role)){gate('Administrator access required.');return;}role=result.admin.role;text('adminRole',role);show();switchView(location.hash==='#releases'?'releases':'catalog');}
