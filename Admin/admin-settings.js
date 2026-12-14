@@ -97,7 +97,6 @@ function loadOtherSettings(){return read('otherSettings','latest',{surface:'sett
 function switchView(name){
  if(!['settings','roles'].includes(name))name='settings';
  if(pendingWrites.size){notice('Wait for the current save to finish.','error');return;}
- if(name==='roles'&&data?.admin?.role!=='Owner'){notice('Only Owners can manage access roles.','error');return;}
  if(name!==activeTab){cancelRead(activeTab);clearV160Review(activeTab);activeTab=name;}
  document.querySelectorAll('[data-settings-view]').forEach(b=>{const on=b.dataset.settingsView===name;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
  document.querySelectorAll('[data-settings-module]').forEach(p=>p.hidden=p.dataset.settingsModule!==name);
@@ -106,7 +105,14 @@ function switchView(name){
  if(location.hash!=='#'+name)history.replaceState(null,'',location.pathname+location.search+'#'+name);
  const sidebar=$('adminSidebar');if(sidebar)for(const link of sidebar.querySelectorAll('nav a[href]')){const u=new URL(link.getAttribute('href'),location.href),active=u.pathname.split('/').pop()==='settings.html'&&u.hash==='#'+name;link.classList.toggle('active',active);if(active){link.setAttribute('aria-current','page');const group=link.closest('details.nav-group');if(group)group.open=true;}else link.removeAttribute('aria-current');}
 
- if(data?.admin)(name==='settings'?loadSettings():(loadRoles(),permissionLoad()));
+ if(name==='roles'){
+  const allowed=data?.admin?.role==='Owner';
+  const roleForm=$('roleForm'),permissionEditor=$('permissionEditor');
+  roleForm.hidden=!allowed;permissionEditor.hidden=!allowed;
+  const roleMessage=$('rolesWriteFeedback');
+  if(!allowed){roleMessage.textContent='Only Owners can manage access roles. Your current role is '+(data?.admin?.role||'unverified')+'.';}
+  else{roleMessage.textContent='';loadRoles();permissionLoad();}
+ }else if(data?.admin)loadSettings();
 }
 async function bootstrap(){
  if(pendingWrites.size)return;const seq=++epoch;for(const slot of [...reads.keys()])cancelRead(slot);data=null;v160Reviews.clear();
@@ -115,8 +121,8 @@ async function bootstrap(){
   const r=requireSuccess(await api('adminSidebarAccess'),'Admin access could not be verified.');if(seq!==epoch)return;
   if(!['Owner','Administrator'].includes(r.admin?.role)){gate('Administrator access required.');return;}
   data={admin:r.admin};$('adminRole').textContent=r.admin.role;show();
-  const roleNav=document.querySelector('a[href="settings.html#roles"]');if(roleNav)roleNav.hidden=r.admin.role!=='Owner';const roleTab=document.querySelector('[data-settings-view="roles"]');if(roleTab)roleTab.hidden=r.admin.role!=='Owner';
-  const requested=location.hash.slice(1);switchView(requested==='roles'&&r.admin.role==='Owner'?'roles':'settings');
+  const roleNav=document.querySelector('a[href="settings.html#roles"]');if(roleNav)roleNav.hidden=false;const roleTab=document.querySelector('[data-settings-view="roles"]');if(roleTab)roleTab.hidden=false;
+  const requested=location.hash.slice(1);switchView(requested==='roles'?'roles':'settings');
  }catch(e){if(seq===epoch)gate('Settings unavailable: '+readMessage(e));}finally{bootstrapPromise=null;}})();return bootstrapPromise;
 }
 $('retry').addEventListener('click',bootstrap);
