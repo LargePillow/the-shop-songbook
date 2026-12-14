@@ -270,6 +270,20 @@ function setView(view){
  if(!['health','audit','recovery'].includes(view))view='health';
  if(pendingWrites.size||recoverySaving||reconcileSaving){notice('Wait for the current operation to finish.','error');return;}
  if(activeTab!==view){if(activeTab==='recovery'){cancelRead('recovery');invalidateReconciliation('');}if(activeTab==='audit')cancelRead('audit');activeTab=view;}
+   const labels={health:['System Overview','Monitor storage, workers, and system diagnostics.'],audit:['Audit Log','Review administrative activity and recorded changes.'],recovery:['History Recovery','Review uncertain history changes and recovery options.']};
+   const heading=document.querySelector('#app header.top h1'),subtitle=document.querySelector('#app header.top h1 + p');
+   if(heading)heading.textContent=labels[view][0];
+   if(subtitle)subtitle.textContent=labels[view][1];
+   document.title=labels[view][0]+' | Songbook Admin';
+   if(location.hash!=='#'+view)history.replaceState(null,'',location.pathname+location.search+'#'+view);
+   const sidebar=$('adminSidebar');
+   if(sidebar){for(const a of sidebar.querySelectorAll('nav a[href]')){
+    const u=new URL(a.getAttribute('href'),location.href);
+    const selected=u.pathname.split('/').pop()==='health.html'&&u.hash==='#'+view;
+    a.classList.toggle('active',selected);
+    if(selected){a.setAttribute('aria-current','page');const group=a.closest('details.nav-group');if(group)group.open=true;}
+    else a.removeAttribute('aria-current');
+   }}
  document.querySelectorAll('[data-health-module-view]').forEach(b=>{const on=b.dataset.healthModuleView===view;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
  document.querySelectorAll('[data-health-module]').forEach(panel=>panel.hidden=panel.dataset.healthModule!==view);
  if(!data?.admin)return;
