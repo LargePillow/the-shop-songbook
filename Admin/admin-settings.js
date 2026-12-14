@@ -101,7 +101,12 @@ function switchView(name){
  if(name!==activeTab){cancelRead(activeTab);clearV160Review(activeTab);activeTab=name;}
  document.querySelectorAll('[data-settings-view]').forEach(b=>{const on=b.dataset.settingsView===name;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
  document.querySelectorAll('[data-settings-module]').forEach(p=>p.hidden=p.dataset.settingsModule!==name);
- if(data?.admin)(name==='settings'?loadSettings():loadRoles());
+ const titles={settings:['Site Settings','Configure Songbook settings and administrative controls.'],roles:['Access Roles','Manage profile grants and role permissions.']};
+ const heading=document.querySelector('#app header.top h1'),subtitle=document.querySelector('#app header.top h1 + p');if(heading)heading.textContent=titles[name][0];if(subtitle)subtitle.textContent=titles[name][1];document.title=titles[name][0]+' | Songbook Admin';
+ if(location.hash!=='#'+name)history.replaceState(null,'',location.pathname+location.search+'#'+name);
+ const sidebar=$('adminSidebar');if(sidebar)for(const link of sidebar.querySelectorAll('nav a[href]')){const u=new URL(link.getAttribute('href'),location.href),active=u.pathname.split('/').pop()==='settings.html'&&u.hash==='#'+name;link.classList.toggle('active',active);if(active){link.setAttribute('aria-current','page');const group=link.closest('details.nav-group');if(group)group.open=true;}else link.removeAttribute('aria-current');}
+
+ if(data?.admin)(name==='settings'?loadSettings():(loadRoles(),permissionLoad()));
 }
 async function bootstrap(){
  if(pendingWrites.size)return;const seq=++epoch;for(const slot of [...reads.keys()])cancelRead(slot);data=null;v160Reviews.clear();
@@ -123,6 +128,50 @@ for(const surface of ['settings','roles']){
 }
 $('roleForm').addEventListener('submit',e=>{e.preventDefault();if(data?.admin?.role!=='Owner')return;return previewV160('roles',{profileId:$('roleProfile').value.trim().toUpperCase(),role:$('roleValue').value},'Previewing access change…',r=>`${r.name} (${r.profileId}): ${r.before} → ${r.after}. Confirm only if this is the intended account.`);});
 $('roleForm').addEventListener('input',()=>clearV160Review('roles'));
+
+// Owner-only granular permission editor. Existing role grant editor remains intact.
+let permissionSnapshot=null,permissionReview=null,permissionBusy=false;
+const permissionLabels={view:'View',edit:'Edit',manage:'Manage',moderate:'Moderate',publish:'Publish',delete:'Delete',commit:'Commit'};
+function permissionStatus(message){$('permissionStatus').textContent=message;}
+function clearPermissionReview(){permissionReview=null;$('permissionReview').hidden=true;}
+function permissionValues(){const result={};document.querySelectorAll('#permissionGroups input[data-permission]').forEach(x=>result[x.dataset.permission]=x.checked);return result;}
+function permissionRender(){
+ if(!permissionSnapshot)return;
+ const role=$('permissionRole').value,values=permissionSnapshot.matrix[role],root=$('permissionGroups');root.replaceChildren();
+ const groups={};for(const key of permissionSnapshot.keys){const group=key.split('.')[0];(groups[group]??=[]).push(key);}
+ for(const [group,keys] of Object.entries(groups)){
+  const box=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=group.replace(/(^|\s)\w/g,x=>x.toUpperCase());box.append(legend);
+  for(const key of keys){const label=document.createElement('label'),text=document.createElement('span'),input=document.createElement('input');
+   text.textContent=key.split('.')[1].replace(/(^|\s)\w/g,x=>x.toUpperCase());input.type='checkbox';input.dataset.permission=key;input.checked=values[key]===true;
+   if(role==='Moderator'&&!key.startsWith('notifications.')){input.disabled=true;input.title='Existing Moderator route access is limited to notifications.';}
+   input.addEventListener('change',()=>{clearPermissionReview();permissionStatus('Unsaved permission changes.');});label.append(text,input);box.append(label);
+  }root.append(box);
+ }
+ clearPermissionReview();permissionStatus('Permissions loaded. Changes require preview and confirmation.');
+}
+async function permissionLoad(){if(data?.admin?.role!=='Owner')return;clearPermissionReview();permissionStatus('Loading permissions…');try{
+ const response=requireSuccess(await api('adminPermissions'),'Unable to load permissions.');permissionSnapshot=response;permissionRender();
+ }catch(e){permissionSnapshot=null;$('permissionGroups').replaceChildren();permissionStatus('Permission loading failed: '+readMessage(e));}}
+async function permissionPreviewSave(commit){
+ if(permissionBusy||!permissionSnapshot||data?.admin?.role!=='Owner')return;
+ const role=$('permissionRole').value,permissions=permissionValues();permissionBusy=true;
+ try{
+  if(commit&&(!permissionReview||permissionReview.role!==role||JSON.stringify(permissionReview.permissions)!==JSON.stringify(permissions)))throw Error('Preview changes again.');
+  const payload={role,permissions,revision:permissionSnapshot.revision};
+  if(commit){payload.expires=permissionReview.review.expires;payload.fingerprint=permissionReview.review.fingerprint;payload.confirmed=true;}
+  const response=requireSuccess(await api(commit?'adminPermissionsCommit':'adminPermissionsPreview',payload),commit?'Save failed.':'Preview failed.');
+  if(commit){clearPermissionReview();permissionStatus(response.message||'Permissions saved.');await permissionLoad();}
+  else if(response.unchanged){clearPermissionReview();permissionStatus(response.message||'No changes.');}
+  else{permissionReview={role,permissions:{...permissions},review:response.review};$('permissionChanges').replaceChildren();for(const change of response.changes){const row=document.createElement('p');row.textContent=change.permission+': '+(change.before?'On':'Off')+' → '+(change.after?'On':'Off');$('permissionChanges').append(row);}$('permissionReview').hidden=false;permissionStatus('Review changes before saving.');}
+ }catch(e){clearPermissionReview();permissionStatus(readMessage(e));}finally{permissionBusy=false;}
+}
+$('permissionRole').addEventListener('change',permissionRender);
+$('permissionReload').addEventListener('click',permissionLoad);
+$('permissionReset').addEventListener('click',permissionRender);
+$('permissionPreview').addEventListener('click',()=>permissionPreviewSave(false));
+$('permissionCommit').addEventListener('click',()=>permissionPreviewSave(true));
+$('permissionCancel').addEventListener('click',()=>{clearPermissionReview();permissionStatus('Review canceled. No changes saved.');});
+
 document.querySelectorAll('[data-settings-view]').forEach(b=>b.addEventListener('click',()=>{switchView(b.dataset.settingsView);if(activeTab===b.dataset.settingsView)history.replaceState(null,'','#'+activeTab);}));
 window.addEventListener('hashchange',()=>switchView(location.hash.slice(1)));
 window.addEventListener('storage',e=>{if(e.key===SESSION_KEY){if(pendingWrites.size)return;bootstrap();}});
