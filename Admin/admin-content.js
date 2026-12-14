@@ -2,6 +2,7 @@
 'use strict';
 const API='https://script.google.com/macros/s/AKfycbx5EPKuoSLjsOj94G1Dufnq1PzZwuNo0cMUQ8ZMMns9fbKO67HFDgHr0zu7lkAAWOPI/exec',KEY='shopSongbookProfileSessionV2';
 const $=id=>document.getElementById(id);
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SESSION_KEY=KEY;
 let epoch=0,role='',page=1,pages=1,query='',filter='',catalogRequest=0,releaseRequest=0,view='catalog',catalogTimer=null,catalogRows=[],catalogRowsToken='';
 function session(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');return s&&!s.needsReauth&&s.sessionToken?s:null;}catch{return null;}}
@@ -318,7 +319,8 @@ async function deleteRelease(){
     releaseWriting=false;stop();busy(button,false);releaseControls();
   }
 }
-$('releaseNew').onclick=newRelease;
+$('releaseRefresh').onclick=()=>loadReleaseNotes(true);
+  $('releaseNew').onclick=newRelease;
 $('releaseDelete').onclick=deleteRelease;
 $('releaseProductFilter').onchange=()=>{const v=$('releaseProductFilter').value;[...$('releaseSelect').options].forEach(o=>{if(!o.value)return;const e=(window.releaseProductEntries||[]).find(x=>x.id===o.value);o.hidden=!!e&&v!=='all'&&(e.product||'songbook')!==v;});};
 $('releaseSelect').onchange=()=>{
@@ -343,7 +345,7 @@ window.addEventListener('beforeunload',e=>{if(releaseWriting){e.preventDefault()
 function switchView(next){
  next=next==='releases'?'releases':'catalog';
  if(view==='releases'&&next!=='releases'&&dirty&&!confirm('Discard unsaved Patch Notes changes?')){
-  const expected=view==='releases'?'#releases':'';
+  const expected=view==='releases'?'#releases':'#catalog';
   if(location.hash!==expected)history.replaceState(null,'',location.pathname+location.search+expected);
   return;
  }
