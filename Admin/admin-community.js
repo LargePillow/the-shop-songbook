@@ -101,17 +101,42 @@ function renderProfiles(){
   $('profileRows').innerHTML=rows.length?rows.map(p=>`<tr data-profile="${esc(p.profileId)}"><td><button type="button" class="btn" aria-label="Manage profile ${esc(p.displayName)}">${esc(p.defaultEmoji||'♫')} <strong>${esc(p.displayName)}</strong></button><div class="meta">${esc(p.profileId)}</div></td><td>${esc(p.email)}</td><td><span class="badge">${esc(p.status)}</span></td><td>${fmt(p.created)}</td><td>${fmt(p.updated)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No matching profiles.</td></tr>';
   $('profileRows').querySelectorAll('[data-profile]').forEach(r=>r.onclick=()=>showProfile(r.dataset.profile));
 }
+
+let contributionState=null,contributionReview=null,contributionBusy=false,contributionSequence=0;
+function contributionFeedback(message){$('contributionStatus').textContent=message;}
+function contributionClearReview(){contributionReview=null;$('contributionReview').hidden=true;}
+async function contributionOpen(id){const seq=++contributionSequence;contributionClearReview();$('profileContributionPanel').hidden=true;
+ if(data.admin?.role!=='Owner')return;$('profileContributionPanel').hidden=false;contributionFeedback('Loading contribution history…');
+ try{const response=requireSuccess(await api('adminContributions',{profileId:id}),'Could not load contributions.');if(seq!==contributionSequence||selectedProfile!==id||!$('profileDialog').open)return;
+ contributionState=response;$('contributionScore').textContent=String(response.stats.score);$('contributionTier').textContent=response.stats.tier;
+ const list=$('contributionEntries');list.replaceChildren();for(const entry of response.entries){const row=document.createElement('div');row.className='contribution-entry';const text=document.createElement('span');text.textContent=entry.category+' · '+entry.points+' points · '+entry.status+' · '+entry.reason;row.append(text);
+ if(entry.status.toLowerCase()==='active'){const button=document.createElement('button');button.className='btn danger';button.type='button';button.textContent='Reverse';button.addEventListener('click',()=>contributionPreviewChange('reverse',entry.sourceKey));row.append(button);}list.append(row);}if(!response.entries.length)list.textContent='No contribution records yet.';
+ contributionFeedback('Contribution history loaded.');}catch(e){if(seq===contributionSequence)contributionFeedback(readMessage(e));}}
+async function contributionPreviewChange(kind,sourceKey=''){if(contributionBusy||data.admin?.role!=='Owner'||!selectedProfile)return;
+ const points=Number($('contributionPoints').value),reason=$('contributionReason').value.trim();if(reason.length<8){contributionFeedback('Enter a reason of at least 8 characters.');return;}
+ if(kind==='adjust'&&(!$('contributionPoints').value||!Number.isSafeInteger(points)||points===0||Math.abs(points)>100)){contributionFeedback('Choose a whole number between -100 and +100, excluding zero.');return;}
+ const payload={profileId:selectedProfile,kind,reason,points:kind==='adjust'?points:0,sourceKey};contributionBusy=true;contributionClearReview();
+ try{const response=requireSuccess(await api('adminContributionsPreview',payload),'Preview failed.');if(!response.review?.fingerprint)throw Error('Invalid review.');contributionReview={payload,review:response.review};$('contributionReviewText').textContent=response.summary+' for '+selectedProfile+'. Reason: '+reason;$('contributionReview').hidden=false;contributionFeedback('Review the change before confirming.');}
+ catch(e){contributionFeedback(readMessage(e));}finally{contributionBusy=false;}}
+async function contributionCommitChange(){if(contributionBusy||!contributionReview||data.admin?.role!=='Owner')return;const saved=contributionReview;if(saved.payload.profileId!==selectedProfile)return;
+ contributionBusy=true;try{const payload={...saved.payload,expires:saved.review.expires,fingerprint:saved.review.fingerprint,confirmed:true};const response=requireSuccess(await api('adminContributionsCommit',payload),'Contribution save failed.');contributionClearReview();contributionFeedback(response.message||'Contribution updated.');await contributionOpen(saved.payload.profileId);}
+ catch(e){contributionClearReview();contributionFeedback(readMessage(e));}finally{contributionBusy=false;}}
+$('contributionPreview').addEventListener('click',()=>contributionPreviewChange('adjust'));
+$('contributionCommit').addEventListener('click',contributionCommitChange);
+$('contributionCancel').addEventListener('click',()=>{contributionClearReview();contributionFeedback('No changes saved.');});
+for(const id of ['contributionPoints','contributionReason'])$(id).addEventListener('input',contributionClearReview);
+
 function showProfile(id){
   if(bootstrapPromise)return;if(dirty&&!confirm('Discard unsaved changes?'))return;
   setDirty(false);selectedProfile=id;const p=data.profiles.find(x=>x.profileId===id);if(!p)return;
   $('profileInfo').innerHTML=`<h2>${esc(p.displayName)}</h2><p>${esc(p.profileId)} · ${esc(p.email)}</p><p class="note">Created ${fmt(p.created)} · Updated ${fmt(p.updated)}</p>`;
   optionList($('editProfileStatus'),data.statuses.profile);$('editProfileStatus').value=p.status;
-  syncWrite('profile:'+id,'saveProfile','profileFeedback');$('profileDialog').showModal();syncLoading();
+  syncWrite('profile:'+id,'saveProfile','profileFeedback');$('profileDialog').showModal();syncLoading();contributionOpen(id);
 }
 function closeProfile(){
   if(pendingWrites.has('profile:'+selectedProfile))return;
   if(dirty&&!confirm('Discard unsaved changes?'))return;
-  setDirty(false);$('profileDialog').close();syncLoading();
+  ++contributionSequence;contributionClearReview();setDirty(false);$('profileDialog').close();syncLoading();
 }
 async function saveProfile(){
     if(activeWrite)return;activeWrite='saveProfile';try{
