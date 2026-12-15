@@ -26,7 +26,7 @@
   };
   const defaults = {'content.html':'catalog','community.html':'tickets','health.html':'health','settings.html':'settings'};
   const make = (tag, cls, text) => { const x=document.createElement(tag);if(cls)x.className=cls;if(text)x.textContent=text;return x; };
-  let sidebar, button, backdrop, close, priorFocus, open=false;
+  let sidebar, button, backdrop, priorFocus, open=false;
   const mobile=()=>window.matchMedia('(max-width:900px)').matches;
   function currentKey(){
     const file=location.pathname.split('/').pop()||'overview.html';
@@ -63,7 +63,7 @@
     backdrop.hidden=!open;
     button.setAttribute('aria-expanded',String(open));
     document.documentElement.classList.toggle('admin-drawer-open',open);button.classList.toggle('is-open',open);
-    if(open){priorFocus=document.activeElement;close.focus();}
+    if(open){priorFocus=document.activeElement;const first=sidebar.querySelector('nav a[href],nav summary');if(first)first.focus();}
     else if(priorFocus){priorFocus.focus();priorFocus=null;}
   }
   function init(){
@@ -74,28 +74,28 @@
     const style=make('style');style.id='admin-navigation-styles';
     style.textContent=`
       #adminSidebarMount{width:260px;min-width:0}
-      #adminSidebar{position:sticky;top:0;width:260px;height:100dvh;overflow:auto;box-sizing:border-box;padding:16px 12px;background:var(--panel,#081d30);border-right:1px solid var(--line,#24445e);color:var(--text,#eaf4ff);z-index:1102}
+      #adminSidebar{position:sticky;top:0;width:260px;height:100dvh;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;box-sizing:border-box;padding:16px 12px;background:rgba(5,23,40,.93)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-right:1px solid var(--line,#24445e);color:var(--text,#eaf4ff);z-index:1102}
       #adminSidebar .nav-brand{display:flex;align-items:center;gap:10px;padding:8px 10px 18px;font-weight:800}
       #adminSidebar .nav-brand img{width:38px;height:38px;object-fit:contain}
-      #adminSidebar nav{display:grid;gap:5px}#adminSidebar .nav-footer{margin-top:24px;border-top:1px solid var(--line,#24445e);padding-top:12px}
+      #adminSidebar nav{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;flex:0 0 auto;width:100%}#adminSidebar .nav-footer{margin-top:auto;border-top:1px solid var(--line,#24445e);padding-top:14px;flex:0 0 auto;width:100%}
       #adminSidebar details{border-radius:9px}
       #adminSidebar summary{cursor:pointer;padding:12px;list-style:none;font-weight:800}
       #adminSidebar summary::-webkit-details-marker{display:none}
       #adminSidebar .nav-children{display:grid;gap:4px;padding:3px 0 8px 12px}
       #adminSidebar a{display:block;padding:11px 12px;border-radius:9px;text-decoration:none;color:var(--muted,#9fb6c9);font-size:13px;font-weight:700}
-      #adminSidebar .admin-nav-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 23px;width:23px;font-size:15px}
-      #adminSidebar nav a{display:flex;align-items:center;gap:9px}
+      #adminSidebar .admin-nav-icon{display:none!important}
+      #adminSidebar nav a{display:flex;align-items:center;gap:0;min-width:0;white-space:normal;line-height:1.4}#adminSidebar nav a::before,#adminSidebar nav a::after{content:none!important;display:none!important}
       #adminSidebar a:hover,#adminSidebar a.active{background:var(--nav-active-bg,#10283d);color:var(--cyan,#22d3ee)}
       #adminSidebar a:focus-visible,#adminSidebar button:focus-visible,#adminNavButton:focus-visible{outline:2px solid var(--cyan,#22d3ee);outline-offset:2px}
       #adminSidebar summary{display:flex;justify-content:space-between;align-items:center;gap:10px}
       #adminSidebar summary::after{content:'+';color:var(--cyan,#22d3ee);font-size:18px;line-height:1}
       #adminSidebar details[open]>summary::after{content:'−'}
       #adminSidebar .nav-children{border-left:1px solid var(--line,#24445e);margin-left:14px;padding-left:8px}
-      #adminSidebar .nav-brand{border-bottom:1px solid var(--line,#24445e);margin-bottom:12px}
-      #adminSidebar .nav-footer a{font-size:12px}
-      #adminNavButton,#adminNavClose,#adminNavBackdrop,.admin-mobile-header{display:none}
+      #adminSidebar .nav-brand{border-bottom:0!important;margin-bottom:6px;padding-bottom:10px}
+      #adminSidebar .nav-footer a{font-size:13px;display:flex;align-items:center;gap:10px;padding:12px}#adminSidebar .nav-songbook-favicon{width:23px;height:23px;flex:0 0 23px;object-fit:contain}
+      #adminNavButton,#adminNavBackdrop,.admin-mobile-header{display:none}
       .admin-mobile-header{box-sizing:border-box}
-      .admin-mobile-title{color:#fff;font-weight:850;letter-spacing:.02em;white-space:nowrap}
+      .admin-mobile-title{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff!important;font-weight:900;letter-spacing:.01em;line-height:1.04;text-transform:uppercase;white-space:normal}
       .admin-mobile-logo{width:38px;height:38px;object-fit:contain}
       #adminSidebar .nav-children a{font-size:12px}
       #adminSidebar details summary{transition:background .16s ease,color .16s ease}
@@ -115,12 +115,11 @@
         #adminSidebar.open{transform:translateX(0)!important;visibility:visible!important}
         #adminNavBackdrop:not([hidden]){display:block!important;position:fixed!important;inset:60px 0 0!important;background:#000a!important;z-index:1100!important}
         .admin-mobile-header{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:10px;position:fixed!important;top:0;left:0;right:0;height:60px;padding:0 12px;background:var(--bg,#06172a);border-bottom:1px solid var(--line,#24445e);z-index:1104!important}
-        .admin-mobile-title{text-align:center;font-size:clamp(13px,4vw,17px);overflow:hidden;text-overflow:ellipsis}
+        .admin-mobile-title{text-align:center;font-size:clamp(15px,4.2vw,19px);overflow:hidden}
         .admin-mobile-logo{justify-self:end;width:38px;height:38px}
-        #adminNavButton{display:inline-flex!important;align-items:center;justify-content:center;position:relative!important;top:auto!important;left:auto!important;width:44px!important;height:42px!important;border:1px solid var(--line,#24445e)!important;border-radius:10px!important;background:var(--panel,#10283d)!important;color:var(--cyan,#22d3ee)!important;z-index:auto!important;cursor:pointer;transition:background .16s ease,box-shadow .16s ease,border-color .16s ease}
-        #adminNavButton:hover{background:var(--nav-active-bg,#163650)!important;border-color:var(--cyan,#22d3ee)!important;box-shadow:0 0 0 2px #22d3ee22}
-        #adminNavButton:active{transform:scale(.97)}
-        #adminNavClose{display:inline-flex!important;align-items:center;justify-content:center;margin-left:auto;width:42px;height:42px;border:1px solid var(--line,#24445e);border-radius:9px;background:transparent;color:inherit;cursor:pointer}
+        #adminNavButton{display:inline-flex!important;align-items:center;justify-content:center;position:relative!important;top:auto!important;left:auto!important;width:44px!important;height:42px!important;border:1px solid var(--line,#24445e)!important;border-radius:10px!important;background:var(--panel,#10283d)!important;color:#fff!important;z-index:auto!important;cursor:pointer;transition:background .16s ease,box-shadow .16s ease,border-color .16s ease}
+        #adminNavButton:hover{background:var(--nav-active-bg,#163650)!important;border-color:#fff!important;box-shadow:0 0 0 2px #ffffff26}
+        #adminNavButton:focus-visible{outline:2px solid #fff!important;outline-offset:2px}#adminNavButton:active{transform:scale(.97)}
         #app header.top{padding-left:0!important}
       }
       @media(prefers-reduced-motion:reduce){#adminSidebar{transition:none!important}}
@@ -129,30 +128,32 @@
     sidebar=make('aside');sidebar.id='adminSidebar';sidebar.setAttribute('aria-label','Admin navigation');
     const brand=make('div','nav-brand');const logo=make('img');logo.src='logo.png';logo.alt='';
     brand.append(logo,make('span','','Songbook Admin'));
-    close=make('button','','✕');close.type='button';close.id='adminNavClose';close.setAttribute('aria-label','Close navigation');brand.append(close);sidebar.append(brand);
+    sidebar.append(brand);
     const nav=make('nav');
     for(const [group,items] of groups){
       const parent=group==='Main'?nav:make('div','nav-children');
       for(const [label,href] of items){
-        const a=make('a','',label);a.href=href;
-        const symbols={'Overview':'🏠','Analytics & Insights':'📊','Song Catalog':'🎵','Patch Notes':'📝','Issues & Ideas':'💡','Song Requests':'🎸','Profiles':'👤','System Overview':'🩺','Audit Log':'📋','History Recovery':'🕘','Site Settings':'⚙️','Access Roles':'🔐'};
-        const icon=make('span','admin-nav-icon',symbols[label]||'•');icon.setAttribute('aria-hidden','true');
-        a.append(icon,make('span','',label));parent.append(a);
+        const a=make('a','',label);a.href=href;parent.append(a);
       }
       if(group!=='Main'){
         const details=make('details','nav-group');const summary=make('summary','',group);
         details.append(summary,parent);nav.append(details);
       }
     }
-    sidebar.append(nav);const footer=make('div','nav-footer');const back=make('a','','← Back to Songbook');back.href='../Songbook/index.html';footer.append(back);sidebar.append(footer);mount.replaceChildren(sidebar);
+    sidebar.append(nav);
+    const footer=make('div','nav-footer');
+    const back=make('a','nav-songbook-link');back.href='../Songbook/index.html';
+    const favicon=make('img','nav-songbook-favicon');favicon.src='../Songbook/favicon.png';favicon.alt='';
+    back.append(favicon,make('span','','The Shop Songbook'));
+    footer.append(back);sidebar.append(footer);mount.replaceChildren(sidebar);
     backdrop=make('div');backdrop.id='adminNavBackdrop';backdrop.hidden=true;
     button=make('button','admin-menu-animated');const bars=make('span','admin-menu-bars');for(let k=0;k<3;k++)bars.append(make('i'));button.append(bars);button.type='button';button.id='adminNavButton';button.setAttribute('aria-label','Open Admin navigation');button.setAttribute('aria-controls','adminSidebar');button.setAttribute('aria-expanded','false');
     const mobileHeader=make('header','admin-mobile-header');mobileHeader.id='adminMobileHeader';
-    const mobileTitle=make('strong','admin-mobile-title','Songbook Admin');
+    const mobileTitle=make('strong','admin-mobile-title');mobileTitle.append(make('span','','Songbook'),make('span','','Admin'));
     const mobileLogo=make('img','admin-mobile-logo');mobileLogo.src='logo.png';mobileLogo.alt='';
     mobileHeader.append(button,mobileTitle,mobileLogo);
     document.body.append(backdrop,mobileHeader);
-    button.addEventListener('click',()=>setOpen(!open));close.addEventListener('click',()=>setOpen(false));backdrop.addEventListener('click',()=>setOpen(false));
+    button.addEventListener('click',()=>setOpen(!open));backdrop.addEventListener('click',()=>setOpen(false));
     sidebar.addEventListener('click',e=>{if(e.target.closest('a[href]'))setOpen(false);});
     document.addEventListener('keydown',e=>{
       if(!open)return;
