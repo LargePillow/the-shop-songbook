@@ -91,6 +91,8 @@ async function saveRequest(){
   finally{release();pendingWrites.delete(key);working(b,false);if(selectedRequest===id){syncWrite(key,'saveRequest','requestSaveFeedback');if(message)feedback('requestSaveFeedback',message,'error');}}
 }finally{activeWrite=null;}
 }
+let profileScores=new Map(),profileScoreEpoch=0;function profileScoreLabel(id){return profileScores.has(id)?(profileScores.get(id)===null?'Unavailable':Number(profileScores.get(id)).toLocaleString()):'…';}
+async function loadProfileScores(){if(data.admin?.role!=='Owner')return;const seq=++profileScoreEpoch,ids=data.profiles.map(p=>p.profileId);for(const id of ids){if(seq!==profileScoreEpoch)return;try{const result=requireSuccess(await api('adminContributions',{profileId:id}),'Could not load points');profileScores.set(id,result.stats.score);}catch(e){profileScores.set(id,null);}if(seq===profileScoreEpoch&&activeTab==='profiles')renderProfiles();}}
 function renderProfiles(){
   const all=data.profiles||[],q=$('profileSearch').value.toLowerCase(),status=$('profileStatus').value;
   const rows=all.filter(p=>(!status||p.status===status)&&(!q||[p.profileId,p.displayName,p.email].join(' ').toLowerCase().includes(q)));
@@ -98,7 +100,7 @@ function renderProfiles(){
   const totals=[['Total profiles',all.length],['Active',all.filter(p=>p.status==='Active').length],['Suspended',all.filter(p=>p.status==='Suspended').length],['Other statuses',all.filter(p=>!['Active','Suspended'].includes(p.status)).length]];
   for(const [label,count] of totals){const card=document.createElement('div');card.className='card profile-summary-card';const name=document.createElement('span'),value=document.createElement('strong');name.textContent=label;value.textContent=String(count);card.append(name,value);summary.append(card);}
   $('profileResultCount').textContent=rows.length+' of '+all.length+' profiles shown';
-  $('profileRows').innerHTML=rows.length?rows.map(p=>`<tr data-profile="${esc(p.profileId)}"><td><button type="button" class="btn" aria-label="Manage profile ${esc(p.displayName)}">${esc(p.defaultEmoji||'♫')} <strong>${esc(p.displayName)}</strong></button><div class="meta">${esc(p.profileId)}</div></td><td>${esc(p.email)}</td><td><span class="badge">${esc(p.status)}</span></td><td>${fmt(p.created)}</td><td>${fmt(p.updated)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No matching profiles.</td></tr>';
+  $('profileRows').innerHTML=rows.length?rows.map(p=>`<tr data-profile="${esc(p.profileId)}"><td><button type="button" class="btn" aria-label="Manage profile ${esc(p.displayName)}">${esc(p.defaultEmoji||'♫')} <strong>${esc(p.displayName)}</strong></button><div class="meta">${esc(p.profileId)}</div></td><td>${esc(p.email)}</td><td><span class="badge">${esc(p.status)}</span></td><td>${fmt(p.created)}</td><td>${profileScoreLabel(p.profileId)}</td><td><span class="meta">Coming soon</span></td></tr>`).join(''):'<tr><td colspan="6" class="empty">No matching profiles.</td></tr>';
   $('profileRows').querySelectorAll('[data-profile]').forEach(r=>r.onclick=()=>showProfile(r.dataset.profile));
 }
 
@@ -106,7 +108,7 @@ let contributionState=null,contributionReview=null,contributionBusy=false,contri
 function contributionFeedback(message,state=''){feedback('contributionStatus',message,state);}
 function contributionWorking(on,stage='preview'){
  const preview=$('contributionPreview'),commit=$('contributionCommit');
- preview.disabled=on;commit.disabled=on;
+ preview.disabled=on;commit.disabled=on;const categoryButton=$('contributionCategoryPreview');if(categoryButton){categoryButton.disabled=on;categoryButton.setAttribute('aria-busy',String(on));categoryButton.textContent=on&&stage==='preview'?'Previewing…':'Preview historical contributions';}
  preview.setAttribute('aria-busy',String(on));commit.setAttribute('aria-busy',String(on));
  preview.textContent=on&&stage==='preview'?'Previewing…':'Preview adjustment';
  commit.textContent=on&&stage==='commit'?'Saving…':'Confirm and save';
@@ -117,14 +119,15 @@ function contributionClearReview(){contributionReview=null;$('contributionReview
 async function contributionOpen(id){const seq=++contributionSequence;contributionClearReview();$('profileContributionPanel').hidden=true;
  if(data.admin?.role!=='Owner')return;$('profileContributionPanel').hidden=false;contributionFeedback('Loading contribution history…');
  try{const response=requireSuccess(await api('adminContributions',{profileId:id}),'Could not load contributions.');if(seq!==contributionSequence||selectedProfile!==id||!$('profileDialog').open)return;
- contributionState=response;$('contributionScore').textContent=String(response.stats.score);$('contributionTier').textContent=response.stats.tier;
+ contributionState=response;profileScores.set(id,response.stats.score);if(activeTab==='profiles')renderProfiles();$('contributionScore').textContent=String(response.stats.score);$('contributionTier').textContent=response.stats.tier;
  const list=$('contributionEntries');list.replaceChildren();for(const entry of response.entries){const row=document.createElement('div');row.className='contribution-entry';const text=document.createElement('span');text.textContent=entry.category+' · '+entry.points+' points · '+entry.status+' · '+entry.reason;row.append(text);
  if(entry.status.toLowerCase()==='active'){const button=document.createElement('button');button.className='btn danger';button.type='button';button.textContent='Reverse';button.addEventListener('click',()=>contributionPreviewChange('reverse',entry.sourceKey));row.append(button);}list.append(row);}if(!response.entries.length)list.textContent='No contribution records yet.';
  contributionFeedback('Contribution history loaded.','good');}catch(e){if(seq===contributionSequence)contributionFeedback(readMessage(e),'error');}}
 async function contributionPreviewChange(kind,sourceKey=''){if(contributionBusy||data.admin?.role!=='Owner'||!selectedProfile)return;
  const points=Number($('contributionPoints').value),reason=$('contributionReason').value.trim();if(reason.length<8){contributionFeedback('Enter a reason of at least 8 characters.','error');return;}
- if(kind==='adjust'&&(!$('contributionPoints').value||!Number.isSafeInteger(points)||points===0||Math.abs(points)>100)){contributionFeedback('Choose a whole number between -100 and +100, excluding zero.','error');return;}
- const payload={profileId:selectedProfile,kind,reason,points:kind==='adjust'?points:0,sourceKey};contributionBusy=true;contributionClearReview();contributionWorking(true,'preview');contributionFeedback('Previewing contribution adjustment…');
+ if(kind==='adjust'&&(!$('contributionPoints').value||!Number.isSafeInteger(points)||points===0||false)){contributionFeedback('Enter a nonzero safe whole-number adjustment.','error');return;}
+ const category=$('contributionCategory').value,quantity=Number($('contributionQuantity').value),rate={song:10,idea:15,bug:20}[category];if(kind==='category'&&(!$('contributionQuantity').value||!rate||!Number.isSafeInteger(quantity)||quantity<=0||!Number.isSafeInteger(quantity*rate))){contributionFeedback('Enter a positive whole-number quantity.','error');return;}
+ const payload={profileId:selectedProfile,kind,reason,points:kind==='adjust'?points:0,category:kind==='category'?category:'',quantity:kind==='category'?quantity:0,sourceKey};contributionBusy=true;contributionClearReview();contributionWorking(true,'preview');contributionFeedback('Previewing contribution adjustment…');
  try{const response=requireSuccess(await api('adminContributionsPreview',payload),'Preview failed.');if(!response.review?.fingerprint)throw Error('Invalid review.');contributionReview={payload,review:response.review};$('contributionReviewText').textContent=response.summary+' for '+selectedProfile+'. Reason: '+reason;$('contributionReview').hidden=false;contributionFeedback('Preview ready. Review the change before confirming.','good');}
  catch(e){contributionFeedback(readMessage(e),'error');}finally{contributionBusy=false;contributionWorking(false);}}
 async function contributionCommitChange(){
@@ -132,7 +135,8 @@ async function contributionCommitChange(){
  const saved=contributionReview,id=saved.payload.profileId;
  if(id!==selectedProfile)return;
  if(saved.payload.reason!==$('contributionReason').value.trim()||
-    (saved.payload.kind==='adjust'&&saved.payload.points!==Number($('contributionPoints').value))){
+    (saved.payload.kind==='adjust'&&saved.payload.points!==Number($('contributionPoints').value))||
+      (saved.payload.kind==='category'&&(saved.payload.category!==$('contributionCategory').value||saved.payload.quantity!==Number($('contributionQuantity').value)))){
   contributionClearReview();contributionFeedback('The adjustment changed. Preview again before saving.','error');return;
  }
  contributionBusy=true;contributionWorking(true,'commit');contributionFeedback('Saving contribution adjustment…');
@@ -152,6 +156,10 @@ async function contributionCommitChange(){
  }finally{contributionBusy=false;contributionWorking(false);if($('contributionPreview').disabled&&$('contributionStatus').dataset.state==='error')$('contributionPreview').disabled=true;}
 }
 $('contributionPreview').addEventListener('click',()=>contributionPreviewChange('adjust'));
+$('contributionCategoryPreview').addEventListener('click',()=>contributionPreviewChange('category'));
+function updateContributionEstimate(){const qty=Number($('contributionQuantity').value),rate={song:10,idea:15,bug:20}[$('contributionCategory').value];$('contributionCategoryEstimate').textContent=$('contributionQuantity').value&&Number.isSafeInteger(qty)&&qty>0&&Number.isSafeInteger(qty*rate)?qty+' × '+rate+' = '+(qty*rate).toLocaleString()+' points':'Enter a positive whole-number quantity to calculate points.';}
+$('contributionCategory').addEventListener('change',()=>{contributionClearReview();updateContributionEstimate();});
+$('contributionQuantity').addEventListener('input',()=>{contributionClearReview();updateContributionEstimate();});
 $('contributionCommit').addEventListener('click',contributionCommitChange);
 $('contributionCancel').addEventListener('click',()=>{contributionClearReview();contributionFeedback('No changes saved.');});
 for(const id of ['contributionPoints','contributionReason'])$(id).addEventListener('input',contributionClearReview);
@@ -232,7 +240,7 @@ function loadTicketHistory(type,id,page=0){
 function renderSection(name){
  if(name==='tickets'){if(!data.profiles.length)loadSection('profiles');const prev=$('ticketStatus').value;optionList($('ticketStatus'),[...new Set(data.tickets.map(x=>x.status))].sort(),'All statuses');if([...$('ticketStatus').options].some(x=>x.value===prev))$('ticketStatus').value=prev;renderTickets();if(selectedTicket&&!dirty&&data.tickets.some(x=>x.type+':'+x.id===selectedTicket))showTicket(selectedTicket,false);}
  if(name==='requests'){const prev=$('requestStatus').value;optionList($('requestStatus'),data.statuses.request,'All statuses');if([...$('requestStatus').options].some(x=>x.value===prev))$('requestStatus').value=prev;renderRequests();if(selectedRequest&&!dirty&&data.requests.some(x=>x.id===selectedRequest))showRequest(selectedRequest);}
- if(name==='profiles'){const prev=$('profileStatus').value;optionList($('profileStatus'),data.statuses.profile,'All account statuses');if([...$('profileStatus').options].some(x=>x.value===prev))$('profileStatus').value=prev;renderProfiles();}
+ if(name==='profiles'){if(data.admin?.role==='Owner'&&data.profiles.some(p=>!profileScores.has(p.profileId)))loadProfileScores();const prev=$('profileStatus').value;optionList($('profileStatus'),data.statuses.profile,'All account statuses');if([...$('profileStatus').options].some(x=>x.value===prev))$('profileStatus').value=prev;renderProfiles();}
 }
 async function loadSection(name,force=false){
  if(!session()||!data.admin)return;const token=session().sessionToken,seq=epoch,cached=sectionCache.get(name);
