@@ -111,9 +111,6 @@ async function load(){
 $('retry').addEventListener('click',load);$('refresh').addEventListener('click',load);
 $('overviewAttentionRefresh').addEventListener('click',()=>loadPreview(true));
 document.querySelectorAll('[data-attention-preview-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.attentionPreviewFilter;renderPreview();}));
-const toggle=$('adminMobileMenu'),sidebar=$('adminSidebar'),backdrop=$('adminNavBackdrop');
-function closeMenu(){sidebar.classList.remove('open');toggle.setAttribute('aria-expanded','false');backdrop.hidden=true;}
-toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';sidebar.classList.toggle('open',open);toggle.setAttribute('aria-expanded',String(open));backdrop.hidden=!open;});backdrop.addEventListener('click',closeMenu);
-window.addEventListener('storage',e=>{if(e.key===SESSION_KEY){closeMenu();load();}});
+window.addEventListener('storage',e=>{if(e.key===SESSION_KEY){window.SongbookAdminNavigation?.close();load();}});
 load();
 })();

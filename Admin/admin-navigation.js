@@ -62,7 +62,7 @@
     sidebar.classList.toggle('open',open);
     backdrop.hidden=!open;
     button.setAttribute('aria-expanded',String(open));
-    document.documentElement.classList.toggle('admin-drawer-open',open);
+    document.documentElement.classList.toggle('admin-drawer-open',open);button.classList.toggle('is-open',open);
     if(open){priorFocus=document.activeElement;close.focus();}
     else if(priorFocus){priorFocus.focus();priorFocus=null;}
   }
@@ -73,12 +73,11 @@
     mount.dataset.mounted='true';
     const style=make('style');style.id='admin-navigation-styles';
     style.textContent=`
-      #adminSidebarMount{min-width:0;width:260px}
+      #adminSidebarMount{width:260px;min-width:0}
       #adminSidebar{position:sticky;top:0;width:260px;height:100dvh;overflow:auto;box-sizing:border-box;padding:16px 12px;background:var(--panel,#081d30);border-right:1px solid var(--line,#24445e);color:var(--text,#eaf4ff);z-index:1102}
       #adminSidebar .nav-brand{display:flex;align-items:center;gap:10px;padding:8px 10px 18px;font-weight:800}
       #adminSidebar .nav-brand img{width:38px;height:38px;object-fit:contain}
-      #adminSidebar nav{display:grid;gap:5px}
-      #adminSidebar .nav-footer{margin-top:24px;padding-top:12px;border-top:1px solid var(--line,#24445e)}
+      #adminSidebar nav{display:grid;gap:5px}#adminSidebar .nav-footer{margin-top:24px;border-top:1px solid var(--line,#24445e);padding-top:12px}
       #adminSidebar details{border-radius:9px}
       #adminSidebar summary{cursor:pointer;padding:12px;list-style:none;font-weight:800}
       #adminSidebar summary::-webkit-details-marker{display:none}
@@ -86,7 +85,21 @@
       #adminSidebar a{display:block;padding:11px 12px;border-radius:9px;text-decoration:none;color:var(--muted,#9fb6c9);font-size:13px;font-weight:700}
       #adminSidebar a:hover,#adminSidebar a.active{background:var(--nav-active-bg,#10283d);color:var(--cyan,#22d3ee)}
       #adminSidebar a:focus-visible,#adminSidebar button:focus-visible,#adminNavButton:focus-visible{outline:2px solid var(--cyan,#22d3ee);outline-offset:2px}
+      #adminSidebar summary{display:flex;justify-content:space-between;align-items:center;gap:10px}
+      #adminSidebar summary::after{content:'+';color:var(--cyan,#22d3ee);font-size:18px;line-height:1}
+      #adminSidebar details[open]>summary::after{content:'−'}
+      #adminSidebar .nav-children{border-left:1px solid var(--line,#24445e);margin-left:14px;padding-left:8px}
+      #adminSidebar .nav-brand{border-bottom:1px solid var(--line,#24445e);margin-bottom:12px}
+      #adminSidebar .nav-footer a{font-size:12px}
       #adminNavButton,#adminNavClose,#adminNavBackdrop{display:none}
+      #adminNavButton .admin-menu-bars{display:block;position:relative;width:20px;height:20px;flex:0 0 20px}
+      #adminNavButton .admin-menu-bars i{display:block;position:absolute;left:1px;width:18px;height:2px;border-radius:2px;background:currentColor;transform-origin:center;transition:top .2s ease,transform .2s ease,opacity .2s ease}
+      #adminNavButton .admin-menu-bars i:nth-child(1){top:4px}
+      #adminNavButton .admin-menu-bars i:nth-child(2){top:10px}
+      #adminNavButton .admin-menu-bars i:nth-child(3){top:16px}
+      #adminNavButton.is-open .admin-menu-bars i:nth-child(1){top:10px;transform:rotate(45deg)}
+      #adminNavButton.is-open .admin-menu-bars i:nth-child(2){opacity:0}
+      #adminNavButton.is-open .admin-menu-bars i:nth-child(3){top:10px;transform:rotate(-45deg)}
       @media(max-width:900px){
         html.admin-drawer-open{overflow:hidden}
         #adminSidebarMount{width:0!important;min-width:0!important;flex:0 0 0!important}
@@ -113,12 +126,9 @@
         details.append(summary,parent);nav.append(details);
       }
     }
-    sidebar.append(nav);
-    const footer=make('div','nav-footer');
-    const back=make('a','','← Back to Songbook');back.href='../Songbook/index.html';footer.append(back);sidebar.append(footer);
-    mount.replaceChildren(sidebar);
+    sidebar.append(nav);const footer=make('div','nav-footer');const back=make('a','','← Back to Songbook');back.href='../Songbook/index.html';footer.append(back);sidebar.append(footer);mount.replaceChildren(sidebar);
     backdrop=make('div');backdrop.id='adminNavBackdrop';backdrop.hidden=true;
-    button=make('button','','☰');button.type='button';button.id='adminNavButton';button.setAttribute('aria-label','Open Admin navigation');button.setAttribute('aria-controls','adminSidebar');button.setAttribute('aria-expanded','false');
+    button=make('button','admin-menu-animated');const bars=make('span','admin-menu-bars');for(let k=0;k<3;k++)bars.append(make('i'));button.append(bars);button.type='button';button.id='adminNavButton';button.setAttribute('aria-label','Open Admin navigation');button.setAttribute('aria-controls','adminSidebar');button.setAttribute('aria-expanded','false');
     document.body.append(backdrop,button);
     button.addEventListener('click',()=>setOpen(!open));close.addEventListener('click',()=>setOpen(false));backdrop.addEventListener('click',()=>setOpen(false));
     sidebar.addEventListener('click',e=>{if(e.target.closest('a[href]'))setOpen(false);});
