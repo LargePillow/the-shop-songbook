@@ -29,7 +29,7 @@ async function api(action,payload={},signal){
  const timer=setTimeout(()=>rejectInterrupt('timeout'),TIMEOUT_MS),abort=()=>rejectInterrupt('superseded');signal?.addEventListener('abort',abort,{once:true});
  try{const r=await Promise.race([interrupt,(async()=>{let response;try{response=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,sessionToken:s.sessionToken,...payload}),signal:ctl.signal,cache:'no-store'});}catch(e){throw new TransportError('connection');}if(!response.ok)throw new TransportError('response');let body;try{body=await response.json();}catch{throw new TransportError('response');}if(typeof body?.success!=='boolean')throw new TransportError('response');return body;})()]);
  if(signal?.aborted||session()?.sessionToken!==s.sessionToken)throw new TransportError('superseded');return r;
- }catch(e){throw new TransportError(reason||e.kind||'connection');}finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
+ }catch(e){if(!reason&&!e.kind&&e instanceof Error)throw e;throw new TransportError(reason||e.kind||'connection');}finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
 }
 function cancelRead(slot){const job=reads.get(slot);if(job){job.controller.abort();reads.delete(slot);}}
 function read(slot,key,{status,content,label,retry,request,render,fail}){
@@ -103,7 +103,16 @@ function renderProfiles(){
 }
 
 let contributionState=null,contributionReview=null,contributionBusy=false,contributionSequence=0;
-function contributionFeedback(message){$('contributionStatus').textContent=message;}
+function contributionFeedback(message,state=''){feedback('contributionStatus',message,state);}
+function contributionWorking(on,stage='preview'){
+ const preview=$('contributionPreview'),commit=$('contributionCommit');
+ preview.disabled=on;commit.disabled=on;
+ preview.setAttribute('aria-busy',String(on));commit.setAttribute('aria-busy',String(on));
+ preview.textContent=on&&stage==='preview'?'Previewing…':'Preview adjustment';
+ commit.textContent=on&&stage==='commit'?'Saving…':'Confirm and save';
+}
+function contributionUncertain(e){return writeUnknown(e)||e.code==='PARTIAL_UPDATE';}
+
 function contributionClearReview(){contributionReview=null;$('contributionReview').hidden=true;}
 async function contributionOpen(id){const seq=++contributionSequence;contributionClearReview();$('profileContributionPanel').hidden=true;
  if(data.admin?.role!=='Owner')return;$('profileContributionPanel').hidden=false;contributionFeedback('Loading contribution history…');
@@ -111,16 +120,37 @@ async function contributionOpen(id){const seq=++contributionSequence;contributio
  contributionState=response;$('contributionScore').textContent=String(response.stats.score);$('contributionTier').textContent=response.stats.tier;
  const list=$('contributionEntries');list.replaceChildren();for(const entry of response.entries){const row=document.createElement('div');row.className='contribution-entry';const text=document.createElement('span');text.textContent=entry.category+' · '+entry.points+' points · '+entry.status+' · '+entry.reason;row.append(text);
  if(entry.status.toLowerCase()==='active'){const button=document.createElement('button');button.className='btn danger';button.type='button';button.textContent='Reverse';button.addEventListener('click',()=>contributionPreviewChange('reverse',entry.sourceKey));row.append(button);}list.append(row);}if(!response.entries.length)list.textContent='No contribution records yet.';
- contributionFeedback('Contribution history loaded.');}catch(e){if(seq===contributionSequence)contributionFeedback(readMessage(e));}}
+ contributionFeedback('Contribution history loaded.','good');}catch(e){if(seq===contributionSequence)contributionFeedback(readMessage(e),'error');}}
 async function contributionPreviewChange(kind,sourceKey=''){if(contributionBusy||data.admin?.role!=='Owner'||!selectedProfile)return;
- const points=Number($('contributionPoints').value),reason=$('contributionReason').value.trim();if(reason.length<8){contributionFeedback('Enter a reason of at least 8 characters.');return;}
- if(kind==='adjust'&&(!$('contributionPoints').value||!Number.isSafeInteger(points)||points===0||Math.abs(points)>100)){contributionFeedback('Choose a whole number between -100 and +100, excluding zero.');return;}
- const payload={profileId:selectedProfile,kind,reason,points:kind==='adjust'?points:0,sourceKey};contributionBusy=true;contributionClearReview();
- try{const response=requireSuccess(await api('adminContributionsPreview',payload),'Preview failed.');if(!response.review?.fingerprint)throw Error('Invalid review.');contributionReview={payload,review:response.review};$('contributionReviewText').textContent=response.summary+' for '+selectedProfile+'. Reason: '+reason;$('contributionReview').hidden=false;contributionFeedback('Review the change before confirming.');}
- catch(e){contributionFeedback(readMessage(e));}finally{contributionBusy=false;}}
-async function contributionCommitChange(){if(contributionBusy||!contributionReview||data.admin?.role!=='Owner')return;const saved=contributionReview;if(saved.payload.profileId!==selectedProfile)return;
- contributionBusy=true;try{const payload={...saved.payload,expires:saved.review.expires,fingerprint:saved.review.fingerprint,confirmed:true};const response=requireSuccess(await api('adminContributionsCommit',payload),'Contribution save failed.');contributionClearReview();contributionFeedback(response.message||'Contribution updated.');await contributionOpen(saved.payload.profileId);}
- catch(e){contributionClearReview();contributionFeedback(readMessage(e));}finally{contributionBusy=false;}}
+ const points=Number($('contributionPoints').value),reason=$('contributionReason').value.trim();if(reason.length<8){contributionFeedback('Enter a reason of at least 8 characters.','error');return;}
+ if(kind==='adjust'&&(!$('contributionPoints').value||!Number.isSafeInteger(points)||points===0||Math.abs(points)>100)){contributionFeedback('Choose a whole number between -100 and +100, excluding zero.','error');return;}
+ const payload={profileId:selectedProfile,kind,reason,points:kind==='adjust'?points:0,sourceKey};contributionBusy=true;contributionClearReview();contributionWorking(true,'preview');contributionFeedback('Previewing contribution adjustment…');
+ try{const response=requireSuccess(await api('adminContributionsPreview',payload),'Preview failed.');if(!response.review?.fingerprint)throw Error('Invalid review.');contributionReview={payload,review:response.review};$('contributionReviewText').textContent=response.summary+' for '+selectedProfile+'. Reason: '+reason;$('contributionReview').hidden=false;contributionFeedback('Preview ready. Review the change before confirming.','good');}
+ catch(e){contributionFeedback(readMessage(e),'error');}finally{contributionBusy=false;contributionWorking(false);}}
+async function contributionCommitChange(){
+ if(contributionBusy||!contributionReview||data.admin?.role!=='Owner')return;
+ const saved=contributionReview,id=saved.payload.profileId;
+ if(id!==selectedProfile)return;
+ if(saved.payload.reason!==$('contributionReason').value.trim()||
+    (saved.payload.kind==='adjust'&&saved.payload.points!==Number($('contributionPoints').value))){
+  contributionClearReview();contributionFeedback('The adjustment changed. Preview again before saving.','error');return;
+ }
+ contributionBusy=true;contributionWorking(true,'commit');contributionFeedback('Saving contribution adjustment…');
+ try{
+  const payload={...saved.payload,expires:saved.review.expires,fingerprint:saved.review.fingerprint,confirmed:true};
+  const response=requireSuccess(await api('adminContributionsCommit',payload),'Contribution save failed.');
+  contributionClearReview();
+  // Reload without overwriting the confirmed success message.
+  await contributionOpen(id);
+  if(selectedProfile===id&&$('profileDialog').open)contributionFeedback(response.message||'Contribution saved successfully.','good');
+ }catch(e){
+  contributionClearReview();
+  if(contributionUncertain(e)){
+   contributionFeedback('No save confirmation received. The adjustment may have succeeded. Close and reopen this profile to check the ledger before attempting another adjustment.','error');
+   $('contributionPreview').disabled=true;
+  }else contributionFeedback(readMessage(e),'error');
+ }finally{contributionBusy=false;contributionWorking(false);if($('contributionPreview').disabled&&$('contributionStatus').dataset.state==='error')$('contributionPreview').disabled=true;}
+}
 $('contributionPreview').addEventListener('click',()=>contributionPreviewChange('adjust'));
 $('contributionCommit').addEventListener('click',contributionCommitChange);
 $('contributionCancel').addEventListener('click',()=>{contributionClearReview();contributionFeedback('No changes saved.');});
