@@ -460,6 +460,29 @@ button.recognition-badge:focus-visible{outline:2px solid var(--cyan);outline-off
 .recognition-guide-bottom{display:flex;justify-content:flex-end}
 @media(max-width:540px){#recognitionGuide{padding:16px}.recognition-guide-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.recognition-guide-earn{grid-template-columns:1fr}.recognition-guide-earn>div{padding:12px}.recognition-guide-preview-footer{display:grid}}
 @media(prefers-reduced-motion:reduce){#recognitionGuide *{transition:none!important;animation:none!important}}
+</style><style id="recognition-guide-mobile-fix">
+#recognitionGuide,#recognitionGuide *{box-sizing:border-box;min-width:0;max-width:100%}
+#recognitionGuide{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+#recognitionGuide .recognition-guide-top>div{min-width:0;flex:1 1 auto}
+#recognitionGuide .recognition-guide-top p,#recognitionGuide h2,#recognitionGuide h3{overflow-wrap:break-word}
+#recognitionGuide .recognition-guide-preview-heading>div:last-child{min-width:0}
+#recognitionGuide .recognition-guide-preview-footer>*{min-width:0;overflow-wrap:anywhere}
+#recognitionGuide #recognitionGuideClose{width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important;min-height:42px!important;flex:0 0 42px!important;display:inline-grid!important;place-items:center!important;padding:0!important;margin:0!important;align-self:flex-start!important}
+#recognitionGuide #recognitionGuideDone{width:auto!important;min-width:110px;max-width:100%;padding-inline:18px}
+@media(max-width:540px){
+ #recognitionGuide{width:calc(100% - 16px)!important;max-width:calc(100% - 16px)!important;margin:auto!important;padding:16px!important}
+ #recognitionGuide .recognition-guide-top{display:grid!important;grid-template-columns:minmax(0,1fr) 42px!important;align-items:start!important;gap:10px!important}
+ #recognitionGuide .recognition-guide-top>div{grid-column:1;grid-row:1;width:100%;min-width:0}
+ #recognitionGuide #recognitionGuideClose{grid-column:2;grid-row:1;justify-self:end}
+ #recognitionGuide .recognition-guide-choices{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #recognitionGuide .recognition-guide-choice{width:100%;min-width:0;overflow-wrap:break-word}
+ #recognitionGuide .recognition-guide-preview{padding:14px}
+ #recognitionGuide .recognition-guide-preview-heading{gap:10px}
+ #recognitionGuide .recognition-guide-preview-heading strong{font-size:clamp(15px,4.5vw,18px)}
+ #recognitionGuide .recognition-guide-avatar{width:44px;height:44px;flex:0 0 44px}
+ #recognitionGuide .recognition-guide-bottom{justify-content:center}
+}
+@media(max-width:360px){#recognitionGuide{padding:12px!important}#recognitionGuide .recognition-guide-top{gap:8px!important}#recognitionGuide .recognition-guide-top h2{font-size:21px}#recognitionGuide .recognition-guide-choice{padding:8px 4px}}
 </style></head>
 <body>
 <div class="mobile">
