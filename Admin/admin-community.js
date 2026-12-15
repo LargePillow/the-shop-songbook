@@ -126,6 +126,35 @@ $('contributionCommit').addEventListener('click',contributionCommitChange);
 $('contributionCancel').addEventListener('click',()=>{contributionClearReview();contributionFeedback('No changes saved.');});
 for(const id of ['contributionPoints','contributionReason'])$(id).addEventListener('input',contributionClearReview);
 
+
+let contributionReviewEntries=[],contributionReviewEpoch=0;
+function renderContributionReview(){
+ const root=$('contributionReviewRows');root.replaceChildren();const filter=$('contributionReviewFilter').value;
+ const entries=contributionReviewEntries.filter(x=>filter==='all'||x.awardState===filter);
+ for(const item of entries){const card=document.createElement('article');card.className='contribution-review-entry';
+  const title=document.createElement('strong');title.textContent=item.title||item.id;
+  const meta=document.createElement('p');meta.className='contribution-review-meta';meta.textContent=item.type+' · '+item.status+' · '+item.points+' points · '+(item.submitter||item.profileId||'Unlinked submitter')+' · '+item.awardState;
+  const actions=document.createElement('div');actions.className='actions';
+  const ticket=document.createElement('button');ticket.type='button';ticket.className='btn';ticket.textContent='Open Ticket Section';ticket.onclick=()=>{location.hash=item.type==='request'?'#requests':'#tickets';switchView(item.type==='request'?'requests':'tickets');};actions.append(ticket);
+  if(item.profileId&&data.profiles.some(p=>p.profileId===item.profileId)){
+   const profile=document.createElement('button');profile.type='button';profile.className='btn';profile.textContent='View Profile';profile.onclick=()=>showProfile(item.profileId);actions.append(profile);
+   if(item.awardState==='Missing'){
+    const award=document.createElement('button');award.type='button';award.className='btn primary';award.textContent='Review Missing Award';award.onclick=()=>{showProfile(item.profileId);$('contributionPoints').value='';$('contributionReason').value='Verified historical ticket '+item.id+' ('+item.type+')';contributionFeedback('Ticket '+item.id+' is not credited in the ledger. Verify its original submitter and check for previous manual adjustments before entering points.');};actions.append(award);
+   }
+  }
+  card.append(title,meta,actions);root.append(card);
+ }
+ if(!entries.length)root.textContent='No completed tickets match this filter.';
+ $('contributionReviewStatus').textContent=entries.length+' completed tickets shown.';
+}
+async function loadContributionReview(){if(data.admin?.role!=='Owner'){$('contributionReviewStatus').textContent='Owner access required.';return;}
+ const seq=++contributionReviewEpoch;$('contributionReviewStatus').textContent='Loading completed tickets…';
+ try{const result=requireSuccess(await api('adminContributionReview'),'Could not load contribution review.');if(seq!==contributionReviewEpoch)return;contributionReviewEntries=result.entries||[];renderContributionReview();if(result.truncated)$('contributionReviewStatus').textContent+=' Showing first 500 of '+result.total+'.';}
+ catch(e){if(seq===contributionReviewEpoch)$('contributionReviewStatus').textContent=readMessage(e);}
+}
+$('contributionReviewRefresh').addEventListener('click',loadContributionReview);
+$('contributionReviewFilter').addEventListener('change',renderContributionReview);
+
 function showProfile(id){
   if(bootstrapPromise)return;if(dirty&&!confirm('Discard unsaved changes?'))return;
   setDirty(false);selectedProfile=id;const p=data.profiles.find(x=>x.profileId===id);if(!p)return;
