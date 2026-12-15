@@ -256,7 +256,7 @@ function switchView(name){
  if(name!==activeTab&&dirty&&!confirm('Discard unsaved changes?')){history.replaceState(null,'',location.pathname+location.search+'#'+activeTab);return;}
  if(name!==activeTab){setDirty(false);cancelRead('history');}
  activeTab=name;
- if(location.hash!=='#'+name)history.replaceState(null,'',location.pathname+location.search+'#'+name);
+ if(location.hash!=='#'+name)history.replaceState(null,'',location.pathname+location.search+'#'+name);window.SongbookAdminNavigation?.refresh();
  const titles={tickets:['Issues & Ideas','Review reports, feedback, and ideas.'],requests:['Song Requests','Review and manage requested songs.'],profiles:['Profiles','Manage Songbook profiles and account status.']};
  const heading=document.querySelector('#app header.top h1'),subtitle=document.querySelector('#app header.top h1 + p');
  if(heading)heading.textContent=titles[name][0];if(subtitle)subtitle.textContent=titles[name][1];
@@ -292,7 +292,5 @@ document.querySelectorAll('[data-community-view]').forEach(b=>b.addEventListener
 window.addEventListener('hashchange',()=>switchView(location.hash.replace('#','')));
 window.addEventListener('storage',e=>{if(e.key===SESSION_KEY){if(activeWrite)return;bootstrap();}});
 window.addEventListener('beforeunload',e=>{if(dirty||pendingWrites.size){e.preventDefault();e.returnValue='';}});
-const toggle=$('adminMobileMenu'),backdrop=$('adminNavBackdrop');function closeNav(){document.body.classList.remove('admin-nav-open');document.documentElement.classList.remove('admin-mobile-menu-open');toggle.setAttribute('aria-expanded','false');backdrop.hidden=true;}
-toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';document.body.classList.toggle('admin-nav-open',open);document.documentElement.classList.toggle('admin-mobile-menu-open',open);toggle.setAttribute('aria-expanded',String(open));backdrop.hidden=!open;});backdrop.addEventListener('click',closeNav);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav();});
 bootstrap();
 })();

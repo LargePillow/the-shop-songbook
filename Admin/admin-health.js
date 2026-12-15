@@ -275,7 +275,7 @@ function setView(view){
    if(heading)heading.textContent=labels[view][0];
    if(subtitle)subtitle.textContent=labels[view][1];
    document.title=labels[view][0]+' | Songbook Admin';
-   if(location.hash!=='#'+view)history.replaceState(null,'',location.pathname+location.search+'#'+view);
+   if(location.hash!=='#'+view)history.replaceState(null,'',location.pathname+location.search+'#'+view);window.SongbookAdminNavigation?.refresh();
    const sidebar=$('adminSidebar');
    if(sidebar){for(const a of sidebar.querySelectorAll('nav a[href]')){
     const u=new URL(a.getAttribute('href'),location.href);
@@ -320,9 +320,5 @@ document.querySelectorAll('[data-health-view="storage"],[data-health-view="deliv
 window.addEventListener('hashchange',()=>setView(location.hash.slice(1)));
 window.addEventListener('storage',e=>{if(e.key===SESSION_KEY){if(pendingWrites.size||recoverySaving||reconcileSaving)return;bootstrap();}});
 window.addEventListener('beforeunload',e=>{if(pendingWrites.size||recoverySaving||reconcileSaving){e.preventDefault();e.returnValue='';}});
-const toggle=$('adminMobileMenu'),backdrop=$('adminNavBackdrop');
-function closeNav(){document.body.classList.remove('admin-nav-open');document.documentElement.classList.remove('admin-mobile-menu-open');toggle.setAttribute('aria-expanded','false');backdrop.hidden=true;}
-toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';document.body.classList.toggle('admin-nav-open',open);document.documentElement.classList.toggle('admin-mobile-menu-open',open);toggle.setAttribute('aria-expanded',String(open));backdrop.hidden=!open;});
-backdrop.addEventListener('click',closeNav);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav();});
 bootstrap();
 })();

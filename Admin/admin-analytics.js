@@ -85,10 +85,6 @@ async function bootstrap(){
 $('retry').addEventListener('click',bootstrap);$('refresh').addEventListener('click',bootstrap);
 $('reloadAnalytics').addEventListener('click',()=>loadData(true));$('analyticsPeriod').addEventListener('change',()=>{analyticsAt=0;loadData();});
 document.querySelectorAll('[data-analytics-view]').forEach(b=>b.addEventListener('click',()=>selectView(b.dataset.analyticsView)));
-const toggle=$('adminMobileMenu'),sidebar=$('adminSidebar'),backdrop=$('adminNavBackdrop');
-function closeMenu(){document.body.classList.remove('admin-nav-open');document.documentElement.classList.remove('admin-mobile-menu-open');toggle.setAttribute('aria-expanded','false');backdrop.hidden=true;}
-toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';document.body.classList.toggle('admin-nav-open',open);document.documentElement.classList.toggle('admin-mobile-menu-open',open);toggle.setAttribute('aria-expanded',String(open));backdrop.hidden=!open;});backdrop.addEventListener('click',closeMenu);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toggle.getAttribute('aria-expanded')==='true'){closeMenu();toggle.focus();}});
-window.addEventListener('storage',e=>{if(e.key===SESSION_KEY){closeMenu();bootstrap();}});
+  window.addEventListener('storage',e=>{if(e.key===SESSION_KEY){window.SongbookAdminNavigation?.close();bootstrap();}});
 bootstrap();
 })();

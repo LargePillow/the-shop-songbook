@@ -102,7 +102,7 @@ function switchView(name){
  document.querySelectorAll('[data-settings-module]').forEach(p=>p.hidden=p.dataset.settingsModule!==name);
  const titles={settings:['Site Settings','Configure Songbook settings and administrative controls.'],roles:['Access Roles','Manage profile grants and role permissions.']};
  const heading=document.querySelector('#app header.top h1'),subtitle=document.querySelector('#app header.top h1 + p');if(heading)heading.textContent=titles[name][0];if(subtitle)subtitle.textContent=titles[name][1];document.title=titles[name][0]+' | Songbook Admin';
- if(location.hash!=='#'+name)history.replaceState(null,'',location.pathname+location.search+'#'+name);
+ if(location.hash!=='#'+name)history.replaceState(null,'',location.pathname+location.search+'#'+name);window.SongbookAdminNavigation?.refresh();
  const sidebar=$('adminSidebar');if(sidebar)for(const link of sidebar.querySelectorAll('nav a[href]')){const u=new URL(link.getAttribute('href'),location.href),active=u.pathname.split('/').pop()==='settings.html'&&u.hash==='#'+name;link.classList.toggle('active',active);if(active){link.setAttribute('aria-current','page');const group=link.closest('details.nav-group');if(group)group.open=true;}else link.removeAttribute('aria-current');}
 
  if(name==='roles'){
@@ -182,7 +182,5 @@ document.querySelectorAll('[data-settings-view]').forEach(b=>b.addEventListener(
 window.addEventListener('hashchange',()=>switchView(location.hash.slice(1)));
 window.addEventListener('storage',e=>{if(e.key===SESSION_KEY){if(pendingWrites.size)return;bootstrap();}});
 window.addEventListener('beforeunload',e=>{if(pendingWrites.size){e.preventDefault();e.returnValue='';}});
-const toggle=$('adminMobileMenu'),backdrop=$('adminNavBackdrop');function closeNav(){document.body.classList.remove('admin-nav-open');document.documentElement.classList.remove('admin-mobile-menu-open');toggle.setAttribute('aria-expanded','false');backdrop.hidden=true;}
-toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';document.body.classList.toggle('admin-nav-open',open);document.documentElement.classList.toggle('admin-mobile-menu-open',open);toggle.setAttribute('aria-expanded',String(open));backdrop.hidden=!open;});backdrop.addEventListener('click',closeNav);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav();});
 bootstrap();
 })();

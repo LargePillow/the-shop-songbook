@@ -350,7 +350,7 @@ function switchView(next){
   return;
  }
  view=next;
- if(view==='catalog' && !location.hash)history.replaceState(null,'',location.pathname+location.search+'#catalog');
+ if(view==='catalog' && !location.hash)history.replaceState(null,'',location.pathname+location.search+'#catalog');window.SongbookAdminNavigation?.refresh();
  const heading=document.querySelector('header.top h1');
  const subtitle=document.querySelector('header.top h1 + p');
  if(heading)heading.textContent=view==='releases'?'Patch Notes':'Song Catalog';
@@ -574,7 +574,6 @@ $('contentFilter').addEventListener('change',()=>{filter=$('contentFilter').valu
 $('contentPrevious').addEventListener('click',()=>{if(page>1){page--;catalog();}});$('contentNext').addEventListener('click',()=>{if(page<pages){page++;catalog();}});
 document.querySelectorAll('[data-content-view]').forEach(b=>b.addEventListener('click',()=>{const hash=b.dataset.contentView==='releases'?'#releases':'#catalog';if(location.hash!==hash)location.hash=hash;else switchView(b.dataset.contentView);}));
 window.addEventListener('hashchange',()=>switchView(location.hash==='#releases'?'releases':'catalog'));
-const toggle=$('adminMobileMenu'),backdrop=$('adminNavBackdrop');function close(){document.body.classList.remove('admin-nav-open');document.documentElement.classList.remove('admin-mobile-menu-open');toggle.setAttribute('aria-expanded','false');backdrop.hidden=true;}
-toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';document.body.classList.toggle('admin-nav-open',open);document.documentElement.classList.toggle('admin-mobile-menu-open',open);toggle.setAttribute('aria-expanded',String(open));backdrop.hidden=!open;});backdrop.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});window.addEventListener('storage',e=>{if(e.key===KEY){close();leaveReleaseNotes();bootstrap();}});
+  window.addEventListener('storage',e=>{if(e.key===KEY){window.SongbookAdminNavigation?.close();leaveReleaseNotes();bootstrap();}});
 bootstrap();
 })();
