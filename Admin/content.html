@@ -252,67 +252,18 @@ dialog .editor{min-width:0}dialog input,dialog select,dialog textarea{max-width:
 #catalogConfirm[hidden]{display:none!important}#catalogPreviewOnlyNote{padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
 #catalogDialog{width:min(760px,calc(100% - 24px));max-height:90dvh;overflow:auto}
 #catalogDialog fieldset{min-width:0}#catalogDialog .actions{margin:10px 0}
-</style><style>#contentCatalogSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 16px}#contentCatalogSummary .coverage-stat{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}#contentCatalogSummary .coverage-label{font-size:12px;color:var(--muted)}#contentCatalogSummary .coverage-value{font-size:23px;font-weight:800;color:var(--cyan)}#content .toolbar[role="tablist"]{display:none!important}#contentReleases .editor fieldset{border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}#contentReleases .editor label{display:grid;gap:6px}#contentReleases .card{margin:14px 0}#contentReleases [hidden]{display:none!important}</style><style id="patch-notes-mobile-layout-fix">
-/* Patch Notes only. Desktop and other Admin modules are unchanged. */
-@media (max-width:600px){
-  #contentReleases #releaseEditor .release-toolbar{
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    gap:12px!important;
-    align-items:end!important;
-    width:100%;
-  }
-  #contentReleases #releaseEditor .release-toolbar>div{
-    min-width:0!important;
-    width:100%!important;
-    max-width:none!important;
-    flex:none!important;
-  }
-  #contentReleases #releaseEditor .release-toolbar label{
-    display:block;
-    margin:0 0 6px;
-    line-height:1.35;
-    overflow-wrap:normal;
-  }
-  #contentReleases #releaseEditor .release-toolbar select{
-    display:block;
-    width:100%!important;
-    min-width:0!important;
-    max-width:100%!important;
-    box-sizing:border-box;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
-  }
-  #contentReleases #releaseEditor .release-toolbar>.btn{
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    min-height:46px;
-    margin:0;
-    padding:10px 8px;
-    white-space:normal;
-    line-height:1.3;
-    align-self:stretch;
-  }
-  #contentReleases #releaseEditor{min-width:0}
+</style><style>#contentCatalogSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 16px}#contentCatalogSummary .coverage-stat{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}#contentCatalogSummary .coverage-label{font-size:12px;color:var(--muted)}#contentCatalogSummary .coverage-value{font-size:23px;font-weight:800;color:var(--cyan)}#content .toolbar[role="tablist"]{display:none!important}#contentReleases .editor fieldset{border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}#contentReleases .editor label{display:grid;gap:6px}#contentReleases .card{margin:14px 0}#contentReleases [hidden]{display:none!important}</style><style id="admin-shared-sidebar-layout">@media(min-width:901px){.shell{display:grid;grid-template-columns:260px minmax(0,1fr)}}@media(max-width:900px){.shell{display:block}.shell main{padding-top:84px}}#adminSidebarMount{min-width:0}</style><style id="patch-notes-mobile-layout-fix">
+@media(max-width:600px){
+ #contentReleases #releaseEditor .release-toolbar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;align-items:end!important;width:100%}
+ #contentReleases #releaseEditor .release-toolbar>div{min-width:0!important;width:100%!important;max-width:none!important;flex:none!important}
+ #contentReleases #releaseEditor .release-toolbar label{display:block;margin:0 0 6px;line-height:1.35;overflow-wrap:normal}
+ #contentReleases #releaseEditor .release-toolbar select{display:block;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #contentReleases #releaseEditor .release-toolbar>.btn{width:100%!important;max-width:none!important;min-width:0!important;min-height:46px;margin:0;padding:10px 8px;white-space:normal;line-height:1.3;align-self:stretch}
+ #contentReleases #releaseEditor{min-width:0}
 }
-@media (max-width:360px){
-  #contentReleases #releaseEditor .release-toolbar{
-    grid-template-columns:minmax(0,1fr)!important;
-    gap:10px!important;
-  }
-}
+@media(max-width:360px){#contentReleases #releaseEditor .release-toolbar{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}}
 </style></head><body><div class="shell">
-<div class="admin-nav-backdrop" hidden="" id="adminNavBackdrop"></div>
-<aside class="rail" id="adminSidebar"><div class="brand"><img alt="" class="brand-mark" height="42" src="logo.png" width="42"/><div><strong>Songbook Admin</strong><small>Management Console</small></div></div><nav aria-label="Admin sections" class="nav">
-<a href="overview.html">Overview</a>
-<a href="analytics.html">Analytics &amp; Insights</a>
-<details class="nav-group"><summary>Content Management</summary><a aria-current="page" class="active" href="content.html#catalog">Song Catalog</a><a href="content.html#releases">Patch Notes</a></details>
-<details class="nav-group"><summary>Community</summary><a href="community.html#profiles">Profiles</a><a href="community.html#requests">Song Requests</a><a href="community.html#tickets">Issues &amp; Ideas</a></details>
-<details class="nav-group"><summary>System Health</summary><a href="health.html#health">System Overview</a><a href="health.html#audit">Audit Log</a><a href="health.html#recovery">History Recovery</a></details>
-<details class="nav-group"><summary>Settings &amp; Access</summary><a href="settings.html#settings">Site Settings</a><a href="settings.html#roles">Access Roles</a></details>
-</nav><div class="rail-bottom"><a href="../Songbook/index.html">← Back to Songbook</a></div></aside>
+<div id="adminSidebarMount"></div>
 <main><div class="gate" id="gate"><h2>Admin access required</h2><p class="feedback" id="gateText" role="status">Checking your access…</p><div class="actions"><button class="btn primary" id="retry" type="button">Try again</button><a class="btn" href="../Songbook/profiles.html">Open Profiles</a></div></div>
 <div class="hidden" id="app"><header class="top"><div><h1>Content Management</h1><p>Manage published content and prepare the next modular management tools.</p></div><div class="actions"><span class="badge" id="adminRole"></span><button class="btn" id="refresh" type="button">Refresh page</button><a class="btn" href="../Songbook/feedback.html">Open public tickets</a></div></header>
 <div aria-live="polite" class="status" id="notice" role="status"></div><section class="section active" id="content"><div aria-label="Content Management" class="toolbar" hidden="" role="tablist"><button aria-selected="true" class="btn active" data-content-view="catalog" role="tab" type="button">Song Catalog</button><button aria-selected="false" class="btn" data-content-view="releases" role="tab" type="button">Patch Notes</button></div>
@@ -329,7 +280,7 @@ dialog .editor{min-width:0}dialog input,dialog select,dialog textarea{max-width:
 <div class="feedback" id="releaseWriteStatus" role="status"></div>
 <section class="card detail hidden" id="releaseReview"><h3 id="releaseReviewHeading" tabindex="-1">Publication preview</h3><div id="releaseReviewContent"></div><p class="note" id="releasePublishHelp"></p><div class="feedback" id="releasePreviewStatus" role="status"></div><button class="btn primary" id="releasePublish" type="button">Confirm and publish</button></section>
 <details class="card detail hidden" id="releaseLive"><summary id="releaseLiveHeading">Current public snapshot</summary><div id="releaseLiveContent"></div></details>
-</div></div></section></div></main></div><button aria-controls="adminSidebar" aria-expanded="false" aria-label="Open Admin navigation" class="admin-mobile-toggle" id="adminMobileMenu" type="button"><span aria-hidden="true" class="admin-menu-bars"><i></i><i></i><i></i></span></button>
+</div></div></section></div></main></div>
 <script defer="" src="admin-content.js"></script><dialog aria-labelledby="catalogEditHeading" class="search-dialog" id="catalogDialog">
 <div class="dialog-head"><strong id="catalogEditHeading">Review song metadata</strong><button aria-label="Close song editor" class="close" id="catalogEditClose" type="button">×</button></div>
 <div class="dialog-body"><div aria-atomic="true" class="feedback load-status" id="catalogDialogLoading" role="status"></div><div id="catalogEditPane"><p id="catalogEditSong"></p><p class="note" id="catalogEditTuning"></p>
@@ -361,4 +312,4 @@ dialog .editor{min-width:0}dialog input,dialog select,dialog textarea{max-width:
 <div class="actions"><button class="btn" id="catalogPreviewTrack" type="button">Preview override</button><button class="btn" id="catalogRemoveTrack" type="button">Preview removing manual override</button></div>
 <p class="note">Removing an override restores the inherited match, if there is one. It does not delete the inherited match.</p></div>
 <div class="detail" id="catalogPreviewValues"></div><button class="btn primary" id="catalogConfirm" type="button">Confirm and save</button><div class="feedback" id="catalogEditStatus" role="status"></div></div></div>
-</dialog></body></html>
+</dialog><script src="admin-navigation.js" defer></script></body></html>
