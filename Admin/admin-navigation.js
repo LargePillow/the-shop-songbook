@@ -75,8 +75,8 @@
     style.textContent=`
       #adminSidebarMount{width:260px;min-width:0}
       #adminSidebar{position:sticky;top:0;width:260px;height:100dvh;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;box-sizing:border-box;padding:16px 12px;background:rgba(5,23,40,.93)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-right:1px solid var(--line,#24445e);color:var(--text,#eaf4ff);z-index:1102}
-      #adminSidebar .nav-brand{display:flex;align-items:center;gap:10px;padding:8px 10px 18px;font-weight:800}
-      #adminSidebar .nav-brand img{width:38px;height:38px;object-fit:contain}
+      #adminSidebar .nav-brand{display:flex;align-items:center;gap:10px;padding:13px 7px 14px;font-weight:800}
+      #adminSidebar .nav-brand img{width:52px;height:52px;flex:0 0 52px;object-fit:contain}#adminSidebar .nav-brand-words{display:flex;flex-direction:column;gap:1px;color:#fff;font-weight:900;font-size:18px;line-height:1.02;letter-spacing:.01em;text-transform:uppercase}
       #adminSidebar nav{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;flex:0 0 auto;width:100%}#adminSidebar .nav-footer{margin-top:auto;border-top:1px solid var(--line,#24445e);padding-top:14px;flex:0 0 auto;width:100%}
       #adminSidebar details{border-radius:9px}
       #adminSidebar summary{cursor:pointer;padding:12px;list-style:none;font-weight:800}
@@ -91,11 +91,11 @@
       #adminSidebar summary::after{content:'+';color:var(--cyan,#22d3ee);font-size:18px;line-height:1}
       #adminSidebar details[open]>summary::after{content:'−'}
       #adminSidebar .nav-children{border-left:1px solid var(--line,#24445e);margin-left:14px;padding-left:8px}
-      #adminSidebar .nav-brand{border-bottom:0!important;margin-bottom:6px;padding-bottom:10px}
+      #adminSidebar .nav-brand{border-bottom:0!important;margin-bottom:12px;padding:13px 7px 14px;gap:10px}
       #adminSidebar .nav-footer a{font-size:13px;display:flex;align-items:center;gap:10px;padding:12px}#adminSidebar .nav-songbook-favicon{width:23px;height:23px;flex:0 0 23px;object-fit:contain}
       #adminNavButton,#adminNavBackdrop,.admin-mobile-header{display:none}
       .admin-mobile-header{box-sizing:border-box}
-      .admin-mobile-title{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff!important;font-weight:900;letter-spacing:.01em;line-height:1.04;text-transform:uppercase;white-space:normal}
+      .admin-mobile-title{display:block;color:#fff!important;font-weight:850;letter-spacing:0;line-height:1.1;text-transform:none;white-space:nowrap}
       .admin-mobile-logo{width:38px;height:38px;object-fit:contain}
       #adminSidebar .nav-children a{font-size:12px}
       #adminSidebar details summary{transition:background .16s ease,color .16s ease}
@@ -115,7 +115,7 @@
         #adminSidebar.open{transform:translateX(0)!important;visibility:visible!important}
         #adminNavBackdrop:not([hidden]){display:block!important;position:fixed!important;inset:60px 0 0!important;background:#000a!important;z-index:1100!important}
         .admin-mobile-header{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:10px;position:fixed!important;top:0;left:0;right:0;height:60px;padding:0 12px;background:var(--bg,#06172a);border-bottom:1px solid var(--line,#24445e);z-index:1104!important}
-        .admin-mobile-title{text-align:center;font-size:clamp(15px,4.2vw,19px);overflow:hidden}
+        .admin-mobile-title{text-align:center;font-size:clamp(15px,4.2vw,18px);overflow:hidden;text-overflow:ellipsis}
         .admin-mobile-logo{justify-self:end;width:38px;height:38px}
         #adminNavButton{display:inline-flex!important;align-items:center;justify-content:center;position:relative!important;top:auto!important;left:auto!important;width:44px!important;height:42px!important;border:1px solid var(--line,#24445e)!important;border-radius:10px!important;background:var(--panel,#10283d)!important;color:#fff!important;z-index:auto!important;cursor:pointer;transition:background .16s ease,box-shadow .16s ease,border-color .16s ease}
         #adminNavButton:hover{background:var(--nav-active-bg,#163650)!important;border-color:#fff!important;box-shadow:0 0 0 2px #ffffff26}
@@ -127,7 +127,7 @@
     document.head.append(style);
     sidebar=make('aside');sidebar.id='adminSidebar';sidebar.setAttribute('aria-label','Admin navigation');
     const brand=make('div','nav-brand');const logo=make('img');logo.src='logo.png';logo.alt='';
-    brand.append(logo,make('span','','Songbook Admin'));
+    const brandWords=make('span','nav-brand-words');brandWords.append(make('span','','Songbook'),make('span','','Admin'));brand.append(logo,brandWords);
     sidebar.append(brand);
     const nav=make('nav');
     for(const [group,items] of groups){
@@ -149,7 +149,7 @@
     backdrop=make('div');backdrop.id='adminNavBackdrop';backdrop.hidden=true;
     button=make('button','admin-menu-animated');const bars=make('span','admin-menu-bars');for(let k=0;k<3;k++)bars.append(make('i'));button.append(bars);button.type='button';button.id='adminNavButton';button.setAttribute('aria-label','Open Admin navigation');button.setAttribute('aria-controls','adminSidebar');button.setAttribute('aria-expanded','false');
     const mobileHeader=make('header','admin-mobile-header');mobileHeader.id='adminMobileHeader';
-    const mobileTitle=make('strong','admin-mobile-title');mobileTitle.append(make('span','','Songbook'),make('span','','Admin'));
+    const mobileTitle=make('strong','admin-mobile-title','Songbook Admin');
     const mobileLogo=make('img','admin-mobile-logo');mobileLogo.src='logo.png';mobileLogo.alt='';
     mobileHeader.append(button,mobileTitle,mobileLogo);
     document.body.append(backdrop,mobileHeader);
