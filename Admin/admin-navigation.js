@@ -83,6 +83,8 @@
       #adminSidebar summary::-webkit-details-marker{display:none}
       #adminSidebar .nav-children{display:grid;gap:4px;padding:3px 0 8px 12px}
       #adminSidebar a{display:block;padding:11px 12px;border-radius:9px;text-decoration:none;color:var(--muted,#9fb6c9);font-size:13px;font-weight:700}
+      #adminSidebar .admin-nav-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 23px;width:23px;font-size:15px}
+      #adminSidebar nav a{display:flex;align-items:center;gap:9px}
       #adminSidebar a:hover,#adminSidebar a.active{background:var(--nav-active-bg,#10283d);color:var(--cyan,#22d3ee)}
       #adminSidebar a:focus-visible,#adminSidebar button:focus-visible,#adminNavButton:focus-visible{outline:2px solid var(--cyan,#22d3ee);outline-offset:2px}
       #adminSidebar summary{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -91,24 +93,35 @@
       #adminSidebar .nav-children{border-left:1px solid var(--line,#24445e);margin-left:14px;padding-left:8px}
       #adminSidebar .nav-brand{border-bottom:1px solid var(--line,#24445e);margin-bottom:12px}
       #adminSidebar .nav-footer a{font-size:12px}
-      #adminNavButton,#adminNavClose,#adminNavBackdrop{display:none}
+      #adminNavButton,#adminNavClose,#adminNavBackdrop,.admin-mobile-header{display:none}
+      .admin-mobile-header{box-sizing:border-box}
+      .admin-mobile-title{color:#fff;font-weight:850;letter-spacing:.02em;white-space:nowrap}
+      .admin-mobile-logo{width:38px;height:38px;object-fit:contain}
+      #adminSidebar .nav-children a{font-size:12px}
+      #adminSidebar details summary{transition:background .16s ease,color .16s ease}
+      #adminSidebar details summary:hover{background:var(--nav-active-bg,#10283d);color:var(--cyan,#22d3ee)}
       #adminNavButton .admin-menu-bars{display:block;position:relative;width:20px;height:20px;flex:0 0 20px}
       #adminNavButton .admin-menu-bars i{display:block;position:absolute;left:1px;width:18px;height:2px;border-radius:2px;background:currentColor;transform-origin:center;transition:top .2s ease,transform .2s ease,opacity .2s ease}
       #adminNavButton .admin-menu-bars i:nth-child(1){top:4px}
       #adminNavButton .admin-menu-bars i:nth-child(2){top:10px}
       #adminNavButton .admin-menu-bars i:nth-child(3){top:16px}
-      #adminNavButton.is-open .admin-menu-bars i:nth-child(1){top:10px;transform:rotate(45deg)}
-      #adminNavButton.is-open .admin-menu-bars i:nth-child(2){opacity:0}
-      #adminNavButton.is-open .admin-menu-bars i:nth-child(3){top:10px;transform:rotate(-45deg)}
+      #adminNavButton.is-open .admin-menu-bars i:nth-child(1){top:10px;transform:translateX(-6px) rotate(90deg)}
+      #adminNavButton.is-open .admin-menu-bars i:nth-child(2){top:10px;opacity:1;transform:rotate(90deg)}
+      #adminNavButton.is-open .admin-menu-bars i:nth-child(3){top:10px;transform:translateX(6px) rotate(90deg)}
       @media(max-width:900px){
         html.admin-drawer-open{overflow:hidden}
         #adminSidebarMount{width:0!important;min-width:0!important;flex:0 0 0!important}
-        #adminSidebar{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:min(300px,85vw)!important;height:100dvh!important;transform:translateX(-105%);visibility:hidden;transition:transform .18s ease;z-index:1102!important;box-shadow:10px 0 35px #0008}
+        #adminSidebar{position:fixed!important;left:0!important;top:60px!important;bottom:0!important;width:min(300px,85vw)!important;height:calc(100dvh - 60px)!important;transform:translateX(-105%);visibility:hidden;transition:transform .18s ease;z-index:1102!important;box-shadow:10px 0 35px #0008}
         #adminSidebar.open{transform:translateX(0)!important;visibility:visible!important}
-        #adminNavBackdrop:not([hidden]){display:block!important;position:fixed!important;inset:0!important;background:#000a!important;z-index:1100!important}
-        #adminNavButton{display:inline-flex!important;align-items:center;justify-content:center;position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 12px)!important;left:12px!important;width:44px!important;height:44px!important;border:1px solid var(--line,#24445e)!important;border-radius:10px!important;background:var(--panel,#081d30)!important;color:var(--text,#fff)!important;z-index:1099!important;cursor:pointer}
+        #adminNavBackdrop:not([hidden]){display:block!important;position:fixed!important;inset:60px 0 0!important;background:#000a!important;z-index:1100!important}
+        .admin-mobile-header{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:10px;position:fixed!important;top:0;left:0;right:0;height:60px;padding:0 12px;background:var(--bg,#06172a);border-bottom:1px solid var(--line,#24445e);z-index:1104!important}
+        .admin-mobile-title{text-align:center;font-size:clamp(13px,4vw,17px);overflow:hidden;text-overflow:ellipsis}
+        .admin-mobile-logo{justify-self:end;width:38px;height:38px}
+        #adminNavButton{display:inline-flex!important;align-items:center;justify-content:center;position:relative!important;top:auto!important;left:auto!important;width:44px!important;height:42px!important;border:1px solid var(--line,#24445e)!important;border-radius:10px!important;background:var(--panel,#10283d)!important;color:var(--cyan,#22d3ee)!important;z-index:auto!important;cursor:pointer;transition:background .16s ease,box-shadow .16s ease,border-color .16s ease}
+        #adminNavButton:hover{background:var(--nav-active-bg,#163650)!important;border-color:var(--cyan,#22d3ee)!important;box-shadow:0 0 0 2px #22d3ee22}
+        #adminNavButton:active{transform:scale(.97)}
         #adminNavClose{display:inline-flex!important;align-items:center;justify-content:center;margin-left:auto;width:42px;height:42px;border:1px solid var(--line,#24445e);border-radius:9px;background:transparent;color:inherit;cursor:pointer}
-        #app header.top{padding-left:max(58px,env(safe-area-inset-left,0px))!important}
+        #app header.top{padding-left:0!important}
       }
       @media(prefers-reduced-motion:reduce){#adminSidebar{transition:none!important}}
     `;
@@ -120,7 +133,12 @@
     const nav=make('nav');
     for(const [group,items] of groups){
       const parent=group==='Main'?nav:make('div','nav-children');
-      for(const [label,href] of items){const a=make('a','',label);a.href=href;parent.append(a);}
+      for(const [label,href] of items){
+        const a=make('a','',label);a.href=href;
+        const symbols={'Overview':'🏠','Analytics & Insights':'📊','Song Catalog':'🎵','Patch Notes':'📝','Issues & Ideas':'💡','Song Requests':'🎸','Profiles':'👤','System Overview':'🩺','Audit Log':'📋','History Recovery':'🕘','Site Settings':'⚙️','Access Roles':'🔐'};
+        const icon=make('span','admin-nav-icon',symbols[label]||'•');icon.setAttribute('aria-hidden','true');
+        a.append(icon,make('span','',label));parent.append(a);
+      }
       if(group!=='Main'){
         const details=make('details','nav-group');const summary=make('summary','',group);
         details.append(summary,parent);nav.append(details);
@@ -129,7 +147,11 @@
     sidebar.append(nav);const footer=make('div','nav-footer');const back=make('a','','← Back to Songbook');back.href='../Songbook/index.html';footer.append(back);sidebar.append(footer);mount.replaceChildren(sidebar);
     backdrop=make('div');backdrop.id='adminNavBackdrop';backdrop.hidden=true;
     button=make('button','admin-menu-animated');const bars=make('span','admin-menu-bars');for(let k=0;k<3;k++)bars.append(make('i'));button.append(bars);button.type='button';button.id='adminNavButton';button.setAttribute('aria-label','Open Admin navigation');button.setAttribute('aria-controls','adminSidebar');button.setAttribute('aria-expanded','false');
-    document.body.append(backdrop,button);
+    const mobileHeader=make('header','admin-mobile-header');mobileHeader.id='adminMobileHeader';
+    const mobileTitle=make('strong','admin-mobile-title','Songbook Admin');
+    const mobileLogo=make('img','admin-mobile-logo');mobileLogo.src='logo.png';mobileLogo.alt='';
+    mobileHeader.append(button,mobileTitle,mobileLogo);
+    document.body.append(backdrop,mobileHeader);
     button.addEventListener('click',()=>setOpen(!open));close.addEventListener('click',()=>setOpen(false));backdrop.addEventListener('click',()=>setOpen(false));
     sidebar.addEventListener('click',e=>{if(e.target.closest('a[href]'))setOpen(false);});
     document.addEventListener('keydown',e=>{
