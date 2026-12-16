@@ -542,50 +542,36 @@ button.recognition-badge:focus-visible{outline:2px solid var(--cyan);outline-off
 #signedIn.contributions-loading #myRecognitionBadge,#signedIn.contributions-loading #myContributionDetails strong,#signedIn.contributions-loading #myContributionDetails .helper,#signedIn.contributions-loading #myContributionDetails .contribution-metrics strong,#signedIn.contributions-loading #myContributionDetails .contribution-metrics p{background:var(--active-bg)!important;background-image:linear-gradient(90deg,transparent 0%,#ffffff14 45%,transparent 85%)!important;background-size:200% 100%!important;animation:settingsShimmer 1.5s linear infinite!important;color:transparent!important}
 #signedIn.contributions-loading #myContributionDetails .contribution-progress{background:var(--active-bg);background-image:linear-gradient(90deg,transparent 0%,#ffffff14 45%,transparent 85%);background-size:200% 100%;animation:settingsShimmer 1.5s linear infinite}
 @media(prefers-reduced-motion:reduce){#signedIn.contributions-loading #myRecognitionBadge,#signedIn.contributions-loading #myContributionDetails strong,#signedIn.contributions-loading #myContributionDetails .helper,#signedIn.contributions-loading #myContributionDetails .contribution-metrics strong,#signedIn.contributions-loading #myContributionDetails .contribution-metrics p,#signedIn.contributions-loading #myContributionDetails .contribution-progress{animation:none!important}}
-</style><style id="restored-profile-card-rhythm">
+</style><style id="profile-card-layout-consolidated">
+/* Single source of truth for the profile identity layout. */
 .profile-card{grid-template-columns:62px minmax(0,1fr)!important;gap:14px!important;align-items:start!important}
-.profile-card>.profile-avatar{width:62px!important;height:62px!important;font-size:23px!important;margin-top:2px!important}
-.profile-card .profile-card-copy{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
-.profile-card .profile-card-copy>*{margin:0!important}
+.profile-card>.profile-avatar{width:62px!important;height:62px!important;font-size:23px!important;margin-top:2px!important;align-self:start!important}
+.profile-card .profile-card-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:6px!important;min-width:0!important}
+.profile-card .profile-card-copy>*{margin:0!important;max-width:100%;line-height:1.4!important}
 .profile-card .profile-card-copy .profile-view-link{margin-top:2px!important}
+#signedIn .signed-copy,#publicProfileDialog .public-profile-heading>div:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+#signedIn .signed-copy>*,#publicProfileDialog .public-profile-heading>div:last-child>*{margin-top:0!important;margin-bottom:0!important}
 #signedIn #myAvatar{width:72px!important;height:72px!important;align-self:start!important;margin-top:3px!important}
 #publicProfileDialog .public-profile-heading .profile-avatar{width:80px!important;height:80px!important;flex:0 0 80px!important;align-self:start!important;margin-top:3px!important}
-#signedIn #myArrangementDisplay,#publicProfileDialog #publicArrangementDisplay,.profile-card .profile-card-arrangements{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center;justify-content:flex-start;margin:6px 0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;color:var(--muted)!important;font-size:12px!important;font-weight:400!important;line-height:1.5}
+#signedIn #myArrangementDisplay,#publicProfileDialog #publicArrangementDisplay,.profile-card .profile-card-arrangements{display:flex;flex-wrap:wrap;gap:3px 10px!important;align-items:center;justify-content:flex-start;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;color:var(--muted)!important;font-size:12px!important;font-weight:400!important;line-height:1.5!important}
 #signedIn #myArrangementDisplay[hidden],#publicProfileDialog #publicArrangementDisplay[hidden],.profile-card .profile-card-arrangements[hidden]{display:none!important}
-.arrangement-display .arrangement-text{display:inline!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:inherit!important;font:inherit!important}
-#signedIn #myCommunityStats,#publicProfileDialog #publicProfileStats{margin-top:0!important}
-@media(max-width:540px){.profile-card{grid-template-columns:58px minmax(0,1fr)!important;gap:11px!important}.profile-card>.profile-avatar{width:58px!important;height:58px!important}.profile-card .profile-card-copy{gap:5px}#signedIn #myAvatar{width:66px!important;height:66px!important}#publicProfileDialog .public-profile-heading .profile-avatar{width:72px!important;height:72px!important;flex-basis:72px!important}}
-</style><style id="unified-profile-rhythm-v2">
-/* All identity cards use the same 6px vertical rhythm as the guide. */
-.profile-card{align-items:start!important;grid-template-columns:62px minmax(0,1fr)!important;gap:14px!important}
-.profile-card .profile-card-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:6px!important;min-width:0!important}
-.profile-card .profile-card-copy>*{margin:0!important;max-width:100%}
-.profile-card .profile-card-copy .profile-card-arrangements{display:flex;flex-wrap:wrap;gap:3px 10px!important}
-.profile-card .profile-card-copy .profile-card-arrangements[hidden]{display:none!important}
-.profile-card .profile-card-copy .profile-view-link{margin-top:3px!important}
-.profile-card .profile-avatar{align-self:start!important}
+.arrangement-display .arrangement-text{display:inline!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:inherit!important;font:inherit!important;white-space:normal}
+#signedIn #myCommunityStats,#publicProfileDialog #publicProfileStats{margin:0!important;line-height:1.5!important}
 #recognitionGuide .recognition-guide-sample-heading{display:grid;grid-template-columns:56px minmax(0,1fr);gap:13px;align-items:start}
 #recognitionGuide .recognition-guide-avatar{width:56px;height:56px;margin-top:2px}
-#recognitionGuide .recognition-guide-sample-copy{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+#recognitionGuide .recognition-guide-sample-copy{display:flex;flex-direction:column;align-items:flex-start;gap:6px!important;min-width:0}
 #recognitionGuide .recognition-guide-sample-copy>*{margin:0!important;line-height:1.4}
 #recognitionGuide .recognition-guide-sample-arrangements,#recognitionGuide .recognition-guide-preview-meta{font-size:12px;color:#b5cce1}
 #recognitionGuide .recognition-guide-preview-footer{margin-top:17px}
-#signedIn #myArrangementDisplay,#publicProfileDialog #publicArrangementDisplay{margin:6px 0!important}
-@media(max-width:540px){.profile-card{grid-template-columns:58px minmax(0,1fr)!important;gap:11px!important}.profile-card .profile-card-copy{gap:5px!important}#recognitionGuide .recognition-guide-sample-heading{grid-template-columns:48px minmax(0,1fr);gap:10px}#recognitionGuide .recognition-guide-avatar{width:48px;height:48px}}
-</style><style id="profile-rhythm-final">
-/* Match the Recognition Guide's identity stack across all profile cards. */
-.profile-card .profile-card-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:6px!important;min-width:0}
-.profile-card .profile-card-copy>*{margin:0!important;line-height:1.4!important}
-.profile-card .profile-card-copy .profile-card-arrangements{margin:0!important;padding:0!important;gap:3px 10px!important}
-.profile-card .profile-card-copy .profile-card-arrangements[hidden]{display:none!important}
-.profile-card .profile-card-copy .profile-view-link{margin-top:2px!important}
-#signedIn .signed-copy,#publicProfileDialog .public-profile-heading>div:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
-#signedIn .signed-copy>* ,#publicProfileDialog .public-profile-heading>div:last-child>*{margin-top:0!important;margin-bottom:0!important}
-#signedIn #myArrangementDisplay,#publicProfileDialog #publicArrangementDisplay{margin:0!important;padding:0!important;gap:3px 10px!important}
-#signedIn #myArrangementDisplay[hidden],#publicProfileDialog #publicArrangementDisplay[hidden]{display:none!important}
-#signedIn #myCommunityStats,#publicProfileDialog #publicProfileStats{margin:0!important;line-height:1.5!important}
-#recognitionGuide .recognition-guide-sample-copy{gap:6px!important}
-@media(max-width:540px){.profile-card .profile-card-copy,#signedIn .signed-copy,#publicProfileDialog .public-profile-heading>div:last-child{gap:5px!important}}
+@media(max-width:540px){
+ .profile-card{grid-template-columns:58px minmax(0,1fr)!important;gap:11px!important}
+ .profile-card>.profile-avatar{width:58px!important;height:58px!important}
+ .profile-card .profile-card-copy,#signedIn .signed-copy,#publicProfileDialog .public-profile-heading>div:last-child{gap:5px!important}
+ #signedIn #myAvatar{width:66px!important;height:66px!important}
+ #publicProfileDialog .public-profile-heading .profile-avatar{width:72px!important;height:72px!important;flex-basis:72px!important}
+ #recognitionGuide .recognition-guide-sample-heading{grid-template-columns:48px minmax(0,1fr);gap:10px}
+ #recognitionGuide .recognition-guide-avatar{width:48px;height:48px}
+}
 </style></head>
 <body>
 <div class="mobile">
