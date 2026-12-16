@@ -3,6 +3,11 @@
   'use strict';
   if (window.__adminNavReady) return;
   window.__adminNavReady = true;
+  // Shared Admin browser-tab favicon.
+  const iconHref='../Songbook/favicon.png';
+  let icon=document.head.querySelector('link[rel="icon"]');
+  if(!icon){icon=document.createElement('link');icon.rel='icon';document.head.append(icon);}
+  icon.type='image/png';icon.href=iconHref;
   const groups = [
     ['Main', [['Overview','overview.html'],['Analytics & Insights','analytics.html']]],
     ['Content Management', [['Song Catalog','content.html#catalog'],['Patch Notes','content.html#releases']]],
