@@ -50,6 +50,31 @@ function syncWrite(key,button,status){
   working(b,pending);b.disabled=pending||!!message;
   feedback(status,message||'',message?'error':'');
 }
+// An uncertain write is NEVER retried. Read the saved record from the backend
+// and confirm every submitted field before reporting success.
+function sameSavedValue(field,actual,expected){
+ const clean=v=>String(v??'').replace(/\r\n/g,'\n').trim();
+ if(field==='tags'||field==='relatedTickets'){
+  const tokens=v=>clean(v).split(',').map(x=>x.trim()).filter(Boolean);
+  const a=tokens(actual),b=tokens(expected);
+  return a.length===b.length&&a.every((v,i)=>v===b[i]);
+ }
+ return clean(actual)===clean(expected);
+}
+async function verifyUncertainCommunityWrite(section,id,type,fields){
+ const r=requireSuccess(await api('adminSectionData',{section}),'Could not verify the saved change.');
+ if(r.section!==section||!Array.isArray(r[section]))throw new TransportError('response');
+ const saved=r[section].find(x=>x.id===id&&(section!=='tickets'||x.type===type));
+ if(!saved)return {verified:false,reason:'The updated record was not returned.'};
+ const mismatches=Object.entries(fields).filter(([name,value])=>
+  !Object.prototype.hasOwnProperty.call(saved,name)||!sameSavedValue(name,saved[name],value)
+ ).map(([name])=>name);
+ if(mismatches.length)return {verified:false,reason:'Could not confirm: '+mismatches.join(', ')+'.'};
+ // Only verified records enter the normal page cache.
+ data[section]=r[section];Object.assign(data.statuses,r.statuses||{});
+ sectionCache.set(section,{token:session()?.sessionToken,at:Date.now(),records:r[section],statuses:r.statuses||{}});
+ return {verified:true,saved};
+}
 async function saveTicket(){
     if(activeWrite)return;activeWrite='saveTicket';try{
   const key=selectedTicket,[type,id]=key.split(':'),writeKey='ticket:'+key,t=data.tickets.find(x=>x.type===type&&x.id===id),b=$('saveTicket');
@@ -65,9 +90,29 @@ async function saveTicket(){
     else renderTickets();
     invalidateSection('tickets');invalidateAttentionCache();invalidateAdminAudit();notice(r.unchanged?'No ticket changes to save.':'Ticket saved.','good');
   }catch(e){
-    message=writeMessage(e,'Refresh this section and check the ticket activity or History Recovery');
-    if(writeUnknown(e)||e.code==='PARTIAL_UPDATE'||/needs verification before retrying/i.test(message)){needsVerification.set(writeKey,message);invalidateAdminAudit();}
-    notice(message,'error');
+      message=writeMessage(e,'Refresh this section and check the ticket activity or History Recovery');
+      if(writeUnknown(e)||e.code==='PARTIAL_UPDATE'){
+        notice('No confirmation received. Checking the saved ticket…');
+        feedback('ticketSaveFeedback','Verifying saved ticket…');
+        try{
+          const check=await verifyUncertainCommunityWrite('tickets',id,type,Object.fromEntries(Object.keys(fields).map(name=>[name,payload[name]])));
+          if(check.verified){
+            needsVerification.delete(writeKey);message='';setDirty(false);
+            invalidateAttentionCache();invalidateAdminAudit();
+            notice('Ticket changes saved and verified.','good');
+            if(selectedTicket===key)showTicket(key,activeTab==='tickets');else renderTickets();
+          }else{
+            message+=' '+check.reason;
+            needsVerification.set(writeKey,message);invalidateAdminAudit();notice(message,'error');
+          }
+        }catch(verificationError){
+          message+=' Verification also failed: '+readMessage(verificationError);
+          needsVerification.set(writeKey,message);invalidateAdminAudit();notice(message,'error');
+        }
+      }else{
+        if(/needs verification before retrying/i.test(message))needsVerification.set(writeKey,message);
+        notice(message,'error');
+      }
   }finally{release();pendingWrites.delete(writeKey);working(b,false);if(selectedTicket===key){syncWrite(writeKey,'saveTicket','ticketSaveFeedback');if(message)feedback('ticketSaveFeedback',message,'error');}}
 }finally{activeWrite=null;}
 }
@@ -87,7 +132,25 @@ async function saveRequest(){
     if(i>=0&&selectedRequest===id&&revision===requestEditorRevision&&b===$('saveRequest')&&$('editRequestStatus').value===payload.status&&$('editOutcome').value===payload.outcome){setDirty(false);showRequest(id);}
     else renderRequests();
     invalidateSection('requests');invalidateAttentionCache();invalidateAdminAudit();notice('Request saved.','good');
-  }catch(e){message=writeMessage(e,'Refresh this section and verify the request');if(writeUnknown(e)||e.code==='PARTIAL_UPDATE'){needsVerification.set(key,message);invalidateAdminAudit();}notice(message,'error');}
+    }catch(e){
+      message=writeMessage(e,'Refresh this section and verify the request');
+      if(writeUnknown(e)||e.code==='PARTIAL_UPDATE'){
+        notice('No confirmation received. Checking the saved request…');
+        feedback('requestSaveFeedback','Verifying saved request…');
+        try{
+          const check=await verifyUncertainCommunityWrite('requests',id,null,{status:payload.status,outcome:payload.outcome});
+          if(check.verified){
+            needsVerification.delete(key);message='';setDirty(false);
+            invalidateAttentionCache();invalidateAdminAudit();
+            notice('Request changes saved and verified.','good');
+            if(selectedRequest===id)showRequest(id);else renderRequests();
+          }else{message+=' '+check.reason;needsVerification.set(key,message);invalidateAdminAudit();notice(message,'error');}
+        }catch(verificationError){
+          message+=' Verification also failed: '+readMessage(verificationError);
+          needsVerification.set(key,message);invalidateAdminAudit();notice(message,'error');
+        }
+      }else notice(message,'error');
+    }
   finally{release();pendingWrites.delete(key);working(b,false);if(selectedRequest===id){syncWrite(key,'saveRequest','requestSaveFeedback');if(message)feedback('requestSaveFeedback',message,'error');}}
 }finally{activeWrite=null;}
 }
