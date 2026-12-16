@@ -572,6 +572,20 @@ button.recognition-badge:focus-visible{outline:2px solid var(--cyan);outline-off
 #recognitionGuide .recognition-guide-preview-footer{margin-top:17px}
 #signedIn #myArrangementDisplay,#publicProfileDialog #publicArrangementDisplay{margin:6px 0!important}
 @media(max-width:540px){.profile-card{grid-template-columns:58px minmax(0,1fr)!important;gap:11px!important}.profile-card .profile-card-copy{gap:5px!important}#recognitionGuide .recognition-guide-sample-heading{grid-template-columns:48px minmax(0,1fr);gap:10px}#recognitionGuide .recognition-guide-avatar{width:48px;height:48px}}
+</style><style id="profile-rhythm-final">
+/* Match the Recognition Guide's identity stack across all profile cards. */
+.profile-card .profile-card-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:6px!important;min-width:0}
+.profile-card .profile-card-copy>*{margin:0!important;line-height:1.4!important}
+.profile-card .profile-card-copy .profile-card-arrangements{margin:0!important;padding:0!important;gap:3px 10px!important}
+.profile-card .profile-card-copy .profile-card-arrangements[hidden]{display:none!important}
+.profile-card .profile-card-copy .profile-view-link{margin-top:2px!important}
+#signedIn .signed-copy,#publicProfileDialog .public-profile-heading>div:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+#signedIn .signed-copy>* ,#publicProfileDialog .public-profile-heading>div:last-child>*{margin-top:0!important;margin-bottom:0!important}
+#signedIn #myArrangementDisplay,#publicProfileDialog #publicArrangementDisplay{margin:0!important;padding:0!important;gap:3px 10px!important}
+#signedIn #myArrangementDisplay[hidden],#publicProfileDialog #publicArrangementDisplay[hidden]{display:none!important}
+#signedIn #myCommunityStats,#publicProfileDialog #publicProfileStats{margin:0!important;line-height:1.5!important}
+#recognitionGuide .recognition-guide-sample-copy{gap:6px!important}
+@media(max-width:540px){.profile-card .profile-card-copy,#signedIn .signed-copy,#publicProfileDialog .public-profile-heading>div:last-child{gap:5px!important}}
 </style></head>
 <body>
 <div class="mobile">
