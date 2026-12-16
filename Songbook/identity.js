@@ -65,16 +65,46 @@ function openProfileWelcome_(s){
  skip.addEventListener('click',function(){if(!welcomeBusy_)close()});
  d.addEventListener('cancel',function(e){if(welcomeBusy_)e.preventDefault();else close()});
  function send(body){return new Promise(function(resolve,reject){post(body,function(r){if(r&&r.success)resolve(r);else reject(new Error(r&&r.message||'The profile service could not save this change.'));},function(){reject(new Error('No confirmation received. Check Profile Settings before trying again.'))})})}
- finish.addEventListener('click',async function(){if(welcomeBusy_)return;const s=getSession();if(!s||s.profileId!==welcomeProfileId_){welcomeMessage_('Your session changed. Sign in again.','error');return;}
-  const a=primary.value,b=secondary.value;if(a&&a===b){welcomeMessage_('Choose different primary and secondary arrangements.','error');return;}
+ finish.addEventListener('click',async function(){
+  if(welcomeBusy_)return;
+  const session=getSession();
+  if(!session||session.profileId!==welcomeProfileId_){welcomeMessage_('Your session changed. Sign in again.','error');return;}
+  const a=primary.value,b=secondary.value;
+  if(a&&a===b){welcomeMessage_('Choose different primary and secondary arrangements.','error');return;}
   if(file.files.length&&!welcomePendingAvatar_){welcomeMessage_('Wait for the picture preview or clear the picture selection.','error');return;}
-  welcomeBusy_=true;busy(finish,true,'Saving…');skip.disabled=true;welcomeMessage_('Saving your choices…');
+  welcomeBusy_=true;busy(finish,true,'Saving…');skip.disabled=true;
+  let current=session;
+  const outcomes=[];
   try{
-   let current=s;
-   if(a||b){const result=await send({action:'saveProfileArrangements',sessionToken:s.sessionToken,primaryArrangement:a,secondaryArrangement:b});current=Object.assign({},current,{primaryArrangement:result.primaryArrangement||'',secondaryArrangement:result.secondaryArrangement||''});saveSession(current);renderArrangementDisplay_('myArrangementDisplay',current);}
-   if(welcomePendingAvatar_){welcomeMessage_('Saving your profile picture…');const image=welcomePendingAvatar_,result=await send({action:'uploadProfilePicture',profileId:s.profileId,sessionToken:s.sessionToken,mimeType:image.mimeType,base64:image.base64});current=Object.assign({},current,result.profile||{});current.localAvatarData='data:'+image.mimeType+';base64,'+image.base64;saveSession(current);}
-   renderProfileCompletion_(current);welcomeMessage_('Profile setup saved!','success');close();refresh();loadProfiles();
-  }catch(err){welcomeMessage_(err.message||'Could not confirm your changes. Review Profile Settings before retrying.','error');}
-  finally{welcomeBusy_=false;busy(finish,false);skip.disabled=false;}
- });
+   const arrangementChanged=a!==(session.primaryArrangement||'')||b!==(session.secondaryArrangement||'');
+   if(arrangementChanged){
+    welcomeMessage_('Saving arrangement preferences…');
+    try{
+     const result=await send({action:'saveProfileArrangements',sessionToken:session.sessionToken,primaryArrangement:a,secondaryArrangement:b});
+     current=Object.assign({},current,{primaryArrangement:result.primaryArrangement||'',secondaryArrangement:result.secondaryArrangement||''});
+     saveSession(current);renderArrangementDisplay_('myArrangementDisplay',current);
+     outcomes.push('Arrangements saved');
+    }catch(err){outcomes.push('Arrangements not confirmed: '+(err.message||'Unknown error'));}
+   }
+   if(welcomePendingAvatar_){
+    welcomeMessage_('Saving your profile picture…');
+    try{
+     const image=welcomePendingAvatar_;
+     const result=await send({action:'uploadProfilePicture',profileId:session.profileId,sessionToken:session.sessionToken,mimeType:image.mimeType,base64:image.base64});
+     current=Object.assign({},current,result.profile||{});
+     current.localAvatarData='data:'+image.mimeType+';base64,'+image.base64;
+     saveSession(current);outcomes.push('Profile picture saved');
+     welcomePendingAvatar_=null;file.value='';
+    }catch(err){outcomes.push('Profile picture not confirmed: '+(err.message||'Unknown error'));}
+   }
+   const problems=outcomes.filter(x=>x.includes('not confirmed'));
+   renderProfileCompletion_(current);
+   if(problems.length){
+    welcomeMessage_(outcomes.join(' · ')+'. Saved changes are kept. Check Profile Settings before retrying an unconfirmed change.','error');
+   }else{
+    welcomeMessage_(outcomes.length?outcomes.join(' · ')+'. Setup saved!':'No changes needed. Setup complete.','success');
+    close();refresh();loadProfiles();
+   }
+  }finally{welcomeBusy_=false;busy(finish,false);skip.disabled=false;}
+ });;
 })();
