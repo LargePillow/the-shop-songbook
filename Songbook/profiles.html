@@ -522,6 +522,18 @@ button.recognition-badge:focus-visible{outline:2px solid var(--cyan);outline-off
 #recognitionGuide .recognition-guide-preview-footer{margin-top:16px;align-items:center}
 #recognitionGuide .recognition-guide-preview .contribution-progress{margin:9px 0 0}
 @media(max-width:540px){#recognitionGuide .recognition-guide-sample-heading{grid-template-columns:44px minmax(0,1fr);gap:10px}#recognitionGuide .recognition-guide-preview-footer{display:flex;justify-content:space-between;gap:7px}#recognitionGuide .recognition-guide-preview-footer>*{font-size:12px}}
+</style><style id="profile-avatar-spacing-v1657">
+/* Slightly larger avatars without altering profile behavior. */
+.profile-card{grid-template-columns:62px minmax(0,1fr)!important;gap:14px!important}
+.profile-card .profile-avatar{width:62px!important;height:62px!important;font-size:23px!important}
+#signedIn #myAvatar{width:72px!important;height:72px!important;flex:0 0 72px!important}
+#publicProfileDialog .public-profile-heading .profile-avatar{width:80px!important;height:80px!important;flex:0 0 80px!important}
+#recognitionGuide .recognition-guide-avatar{width:56px;height:56px}
+#recognitionGuide .recognition-guide-sample-heading{grid-template-columns:56px minmax(0,1fr)}
+/* Equal vertical rhythm above and below arrangement metadata. */
+#signedIn #myArrangementDisplay,#publicProfileDialog #publicArrangementDisplay,.profile-card .profile-card-arrangements{margin-top:6px!important;margin-bottom:6px!important}
+#signedIn #myCommunityStats,#publicProfileDialog #publicProfileStats{margin-top:0!important}
+@media(max-width:540px){.profile-card{grid-template-columns:58px minmax(0,1fr)!important;gap:11px!important}.profile-card .profile-avatar{width:58px!important;height:58px!important}#signedIn #myAvatar{width:66px!important;height:66px!important;flex-basis:66px!important}#publicProfileDialog .public-profile-heading .profile-avatar{width:72px!important;height:72px!important;flex-basis:72px!important}#recognitionGuide .recognition-guide-avatar{width:48px;height:48px}#recognitionGuide .recognition-guide-sample-heading{grid-template-columns:48px minmax(0,1fr)}}
 </style></head>
 <body>
 <div class="mobile">
