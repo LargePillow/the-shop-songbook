@@ -47,7 +47,7 @@ function arrangementItem_(label,name){var span=document.createElement('span');sp
 function arrangementSelectPreview_(selectId,previewId){var select=document.getElementById(selectId),preview=document.getElementById(previewId);if(!select||!preview)return;preview.replaceChildren();var icon=arrangementIcon_(select.value);if(icon)preview.append(icon);preview.hidden=!icon}
 function arrangementText_(p){var a=p&&p.primaryArrangement||'',b=p&&p.secondaryArrangement||'';return [a?'⭐ Primary: '+a:'',b?'🎵 Secondary: '+b:''].filter(Boolean)}
 function renderArrangementDisplay_(id,p){var el=document.getElementById(id);if(!el)return;el.replaceChildren();var a=p&&p.primaryArrangement,b=p&&p.secondaryArrangement;el.hidden=!(a||b);if(a)el.append(arrangementItem_('Primary',a));if(b)el.append(arrangementItem_('Secondary',b))}
-function applyArrangementSettings_(p){if(!p)return;var a=document.getElementById('primaryArrangement'),b=document.getElementById('secondaryArrangement');if(a)a.value=p.primaryArrangement||'';if(b)b.value=p.secondaryArrangement||'';renderArrangementDisplay_('myArrangementDisplay',p)}
+function applyArrangementSettings_(p){if(!p)return;var a=document.getElementById('primaryArrangement'),b=document.getElementById('secondaryArrangement');if(a)a.value=p.primaryArrangement||'';if(b)b.value=p.secondaryArrangement||'';renderArrangementDisplay_('myArrangementDisplay',p);['primaryArrangement','secondaryArrangement'].forEach(function(id){arrangementSelectPreview_(id,id+'Icon')})}
 (function(){var button=document.getElementById('saveArrangementPreferences'),primary=document.getElementById('primaryArrangement'),secondary=document.getElementById('secondaryArrangement'),message=document.getElementById('arrangementPreferencesStatus');if(!button||!primary||!secondary||!message){console.warn('Optional arrangement preferences controls not found; other profile features remain available.');return}var working=false;
  button.addEventListener('click',function(){if(working)return;var session=getSession();if(!session||!session.sessionToken){message.textContent='Sign in to save your preferences.';return}var a=primary.value,b=secondary.value;if(a&&a===b){message.textContent='Choose two different arrangements, or leave one blank.';return}
  working=true;button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Saving…';message.textContent='Saving your preferences…';var id=session.profileId;
@@ -81,7 +81,7 @@ function welcomeMessage_(text,state){const el=document.getElementById('welcomeSt
 function welcomePreview_(){
  const s=getSession(),a=document.getElementById('welcomePrimary').value,b=document.getElementById('welcomeSecondary').value;
  document.getElementById('welcomePreviewName').textContent=s&&s.displayName||'Songbook member';
- document.getElementById('welcomePreviewArrangements').textContent=[a?'⭐ Primary: '+a:'',b?'🎵 Secondary: '+b:''].filter(Boolean).join(' · ')||'Your arrangements will appear here';
+ var preview=document.getElementById('welcomePreviewArrangements');preview.replaceChildren();if(a)preview.append(arrangementItem_('Primary',a));if(a&&b)preview.append(document.createTextNode(' · '));if(b)preview.append(arrangementItem_('Secondary',b));if(!a&&!b)preview.textContent='Your arrangements will appear here';['welcomePrimary','welcomeSecondary'].forEach(function(id){arrangementSelectPreview_(id,id+'Icon')});
 }
 function openProfileWelcome_(s){
  const d=document.getElementById('profileWelcomeDialog'),current=getSession();if(!d||!current||current.profileId!==s.profileId)return;
