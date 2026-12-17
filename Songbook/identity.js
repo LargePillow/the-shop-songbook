@@ -161,3 +161,6 @@ function openProfileWelcome_(s){
 })();
 
 (function(){var ids=['primaryArrangement','secondaryArrangement','welcomePrimary','welcomeSecondary'];ids.forEach(function(id){var el=document.getElementById(id);if(!el)return;var update=function(){arrangementSelectPreview_(id,id+'Icon')};el.addEventListener('change',update);update();});var observer=new MutationObserver(function(){ids.forEach(function(id){arrangementSelectPreview_(id,id+'Icon')})});var settings=document.getElementById('profileSettings');if(settings)observer.observe(settings,{attributes:true,attributeFilter:['open']});})();
+
+// Profile Settings groups stay expanded; externalized for script-src self CSP.
+(function(){var ids=['settingsGroupIdentity','settingsGroupMusical','settingsGroupCommunity','settingsGroupAccount'];function lock(){ids.forEach(function(id){var el=document.getElementById(id);if(!el||el.dataset.alwaysOpenBound==='true')return;el.open=true;el.dataset.alwaysOpenBound='true';el.addEventListener('toggle',function(){if(!el.open)el.open=true;});});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',lock,{once:true});else lock();})();
