@@ -291,7 +291,7 @@ function applyCatalog_(d,refresh=false){
   const selectedTuning=activeTuning();UI=d.ui||{};PAGE=pageSizeFromSettings_(d);
   songs=prepareSongs_(d.songs);artistLabels=catalogArtistLabels_(songs);
   if(!refresh)visible=PAGE;
-  updatedAt=d.updatedAt||d.generatedAt||'';const ac=new Set(songs.map(s=>s.artist)).size,tc=allTunings().length;[['songCount',songs.length],['artistCount',ac],['tuningCount',tc],['sideSongs',songs.length],['sideArtists',ac],['sideTunings',tc]].forEach(([id,v])=>$('#'+id).textContent=fmt(v));applyUiSettings_();if(updatedAt){const build=String(d.buildVersion||'').trim(),m=build.match(/v(\d+(?:\.\d+)*)$/i),songbookVersion='Songbook-v16.5.2';$('#updated').textContent=timestamp(updatedAt)+(songbookVersion?' • '+songbookVersion:'');}tf.innerHTML='<option value="">All Tunings</option>'+allTunings().map(x=>`<option>${esc(x)}</option>`).join('');
+  updatedAt=d.updatedAt||d.generatedAt||'';const ac=new Set(songs.map(s=>s.artist)).size,tc=allTunings().length;[['songCount',songs.length],['artistCount',ac],['tuningCount',tc],['sideSongs',songs.length],['sideArtists',ac],['sideTunings',tc]].forEach(([id,v])=>$('#'+id).textContent=fmt(v));applyUiSettings_();if(updatedAt){const songbookVersion=document.querySelector('meta[name="songbook-version"]')?.content||'';$('#updated').textContent=timestamp(updatedAt)+(songbookVersion?' • '+songbookVersion:'');}tf.innerHTML='<option value="">All Tunings</option>'+allTunings().map(x=>`<option>${esc(x)}</option>`).join('');
   if(refresh){
     tf.value=selectedTuning;if(!tf.value)tuningFilter='';
     const playing=activePreviewSongId&&songs.find(s=>previewSongKey_(s.id,s.artist,s.title)===activePreviewSongId);
