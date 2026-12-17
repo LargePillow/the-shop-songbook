@@ -192,7 +192,7 @@ select:not([multiple]):active{
 .hamb:hover:not([aria-expanded="true"])::after,.hamb:focus-visible:not([aria-expanded="true"])::after{transform:translateY(1px)}
 }
 @media(prefers-reduced-motion:reduce){.hamb{transition:none!important}.hamb:hover,.hamb:focus-visible{transform:none!important}}
-</style></head>
+</style><style>.release-body .release-inline-icon{display:inline-block!important;width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain;vertical-align:-2px;margin-right:3px}</style></head>
 <body>
   <div class="mobile">
     <button class="hamb" id="hamb" type="button" aria-label="Open navigation" aria-expanded="false"><span class="hamb-mid" aria-hidden="true"></span></button>
@@ -441,9 +441,10 @@ select:not([multiple]):active{
         if(css)node.className=css;
         return node;
       }
-      function paragraph(text){
+      function releaseInlineText_(node,value){const re=/!\[(Lead|Rhythm|Bass|Vocals)\]\(assets\/arrangements\/(lead|rhythm|bass|vocals)\.png\)/g;let last=0,m;while((m=re.exec(value))){if(m.index>last)node.append(document.createTextNode(value.slice(last,m.index)));if(m[1].toLowerCase()===m[2]){const img=document.createElement('img');img.className='release-inline-icon';img.src='assets/arrangements/'+m[2]+'.png';img.alt=m[1];node.append(img);}else node.append(document.createTextNode(m[0]));last=re.lastIndex;}if(last<value.length)node.append(document.createTextNode(value.slice(last)));}
+        function paragraph(text){
         const node=element('p');
-        text.split('\n').forEach((line,index)=>{if(index)node.append(element('br'));node.append(line);});
+        text.split('\n').forEach((line,index)=>{if(index)node.append(element('br'));releaseInlineText_(node,line);});
         return node;
       }
       // Same plain-text block rules used for historical Songbook release notes.
@@ -465,7 +466,7 @@ select:not([multiple]):active{
 function makeReleaseList(items,make){
         const ul=make('ul');
         items.forEach(item=>{
-          const li=make('li');li.textContent=item.text;
+          const li=make('li');releaseInlineText_(li,item.text);
           if(item.children.length)li.append(makeReleaseList(item.children,make));
           ul.append(li);
         });
@@ -474,7 +475,7 @@ function makeReleaseList(items,make){
             function renderReleaseText(text){
         return parseReleaseBlocks(text).map(([tag,value])=>{
           if(tag==='nested-ul')return makeReleaseList(value,tag=>element(tag));
-          return tag==='p'?paragraph(value):element(tag,value);
+          if(tag==='p')return paragraph(value);const node=element(tag);releaseInlineText_(node,value);return node;
         });
       }
       function updateBadge(body,label){
